@@ -38,7 +38,7 @@ RISKY_TAG = re.compile(
 OPEN_TAG = re.compile(r"<([A-Za-z][\w-]*)\b[^>]*>")
 MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$", re.S)
 EMOJI = re.compile(r":[a-z0-9_+-]+:", re.I)
-BLANK_LOOKING = {0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
+BLANK_LOOKING = {0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, 0x2800, 0x17B4, 0x17B5, *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
 PARSER = MarkdownIt("commonmark").enable(["table", "strikethrough"])
 
 
@@ -128,7 +128,9 @@ def visible_chars(text: str) -> list[str]:
 def doc_words(text: str) -> list[str]:
     """ลำดับของตัวอักษรที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
     นับข้อความ, inline code และ code block เพราะการแก้ path หรือคำสั่งในเอกสารเป็นการแก้เอกสารจริง
-    ลำดับเดิมแต่ช่องว่าง การตัดบรรทัด comment หรือตัวที่มองไม่เห็นต่างกันได้ลำดับเดียวกัน"""
+    ลำดับเดิมแต่ช่องว่าง การตัดบรรทัด comment หรือตัวที่มองไม่เห็นต่างกันได้ลำดับเดียวกัน
+    ตัด BOM แปลง CRLF เป็น LF และ normalize เป็น NFC ก่อน editor ที่เปลี่ยนแค่สิ่งเหล่านี้จึงไม่นับว่าแก้"""
+    text = unicodedata.normalize("NFC", text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n"))
     if text.startswith("---\n"):
         end = text.find("\n---", 4)
         text = text[end + 4:] if end != -1 else ""

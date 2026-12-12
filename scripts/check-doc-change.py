@@ -7,8 +7,8 @@
   โหมด --base รวมรายการ `code:` ของ feature map บน base ด้วย PR จึงถอด path ออกจากรายการเพื่อหลบ gate ไม่ได้
   feature map ที่เป็น symlink หรือมี key ซ้ำอ่านไม่ได้
 - ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องมีเอกสารที่เปลี่ยนจริงอย่างน้อยหนึ่งไฟล์ คือ
-  ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) ที่ลำดับของคำที่เห็นต่างจากฉบับบน merge-base
-  (ไฟล์ใหม่ต้องมีคำและไม่ซ้ำลำดับกับเอกสารใดบน base) หรือไฟล์ yaml ใน feature-map/ ที่มีอยู่บน base และมีค่าใหม่หลังแปลง YAML
+  ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) ที่ลำดับของตัวอักษรที่เห็นต่างจากฉบับบน merge-base
+  (ไฟล์ใหม่ต้องมีตัวอักษรและไม่ซ้ำลำดับกับเอกสารใดบน base) หรือไฟล์ yaml ใน feature-map/ ที่มีอยู่บน base และมีค่าใหม่หลังแปลง YAML
   อ่านเนื้อจาก commit ของ head และ merge-base ไม่อ่านจาก working tree (ใน CI เป็น merge commit)
   การลบไฟล์, การเปลี่ยนแค่ mode ช่องว่าง การตัดบรรทัด comment หรือ frontmatter, การคัดลอกหรือย้าย, symlink, binary
   และ feature map ไฟล์ใหม่ไม่นับ
@@ -155,7 +155,7 @@ def base_text(root: Path, base: str, path: str) -> str | None:
 
 
 def base_doc_sequences(root: Path, base: str) -> set[tuple[str, ...]]:
-    """ลำดับคำของทุกเอกสาร .md ใน docs/ บน base ใช้จับเอกสารใหม่ที่คัดลอกหรือย้ายมาโดยไม่แก้"""
+    """ลำดับของตัวอักษรของทุกเอกสาร .md ใน docs/ บน base ใช้จับเอกสารใหม่ที่คัดลอกหรือย้ายมาโดยไม่แก้"""
     sequences: set[tuple[str, ...]] = set()
     for path in split_z(git(root, "ls-tree", "-r", "-z", "--name-only", base, "docs/")):
         if path.endswith(".md"):

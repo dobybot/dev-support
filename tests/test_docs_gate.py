@@ -413,6 +413,19 @@ class DocChangeTest(unittest.TestCase):
                 self.assertEqual(self.diff(base)[0], 1)
                 self.repo.git("reset", "-q", "--hard", base)
 
+    def test_bom_and_crlf_do_not_count(self) -> None:
+        bodies = {"มี front matter": "---\nstatus: reference\n---\n# คู่มือ\n\nเนื้อ\n", "ไม่มี front matter": "# คู่มือ\n\nเนื้อ\n"}
+        for name, text in bodies.items():
+            for kind, change in (("BOM", lambda s: "\ufeff" + s), ("CRLF", lambda s: s.replace("\n", "\r\n"))):
+                with self.subTest(f"{kind} {name}"):
+                    self.repo.write("docs/guide.md", text)
+                    base = self.repo.commit(f"ก่อน {kind} {name}")
+                    self.repo.write("install.sh", f"echo {kind} {name}\n")
+                    (self.root / "docs" / "guide.md").write_bytes(change(text).encode("utf-8"))
+                    self.repo.commit(f"{kind} {name}")
+                    self.assertEqual(self.diff(base)[0], 1)
+                    self.repo.git("reset", "-q", "--hard", base)
+
     def test_normal_doc_edits_count(self) -> None:
         guide = "# คู่มือ\n\n- ขั้น 1 ติดตั้ง\n- ขั้น 2 ตั้งค่า\n- ขั้นเก่า ที่ล้าสมัย\n\n| test | ผล |\n|---|---|\n| a | ผ่าน |\n| b | ผ่าน |\n\nใช้ 2 เครื่อง รุ่น 1\n"
         self.repo.write("docs/guide.md", guide)
