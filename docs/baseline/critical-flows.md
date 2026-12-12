@@ -2,9 +2,12 @@
 status: baseline
 owner: tanin-t
 baseline_version: 1.0.0
+approval: pending
 ---
 
 # Critical flow ของ dev-support
+
+> **รออนุมัติ:** เจ้าของ (tanin-t) ยังไม่ได้อนุมัติฉบับ 1.0.0 ใช้เป็นข้อมูลได้ แต่ยังไม่ใช่ authority ดูสถานะใน [ทะเบียน Baseline](../BASELINE_REGISTER.md)
 
 repo นี้ไม่มี service ที่รันบน server ลูกค้าคือคนในทีมที่ติดตั้ง skill และ MCP ลงเครื่องตัวเอง ถ้า flow ข้างล่างพัง ทั้งทีมจะได้ skill หรือ MCP ที่ผิดรุ่น หรือใช้ไม่ได้เลย
 

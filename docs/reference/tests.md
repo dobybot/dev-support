@@ -15,7 +15,7 @@ owner: tanin-t
 | `tests/express-jigsaw-erd.sh` | `skills/in-development/express-jigsaw-erd/scripts/d2-erd.sh` รวม feature fragment ใหม่โดยไม่ทำ fragment เดิมหาย, validate ตัว Master และปฏิเสธเมื่อรันนอก Git repository | — | `bash tests/express-jigsaw-erd.sh` | ผ่าน |
 | `tests/express-testcase-design.sh` | ข้อความใน `skills/in-development/express-testcase/SKILL.md` ยังมีกติกาของ test design ครบ เช่น tag 4 แบบ, งบ 12–20 case, traceability และ gate ของ `P0` กับ `P1` | — | `bash tests/express-testcase-design.sh` | ผ่าน |
 | `tests/express-testcase-upload.sh` | ขั้น upload ใน `skills/in-development/express-testcase/SKILL.md` บังคับ MIME ของ XLSX, ส่ง `mimeType` เอง, เทียบ SHA-256 หลัง upload และไม่ publish เมื่อเทียบไม่ผ่าน | — | `bash tests/express-testcase-upload.sh` | ผ่าน |
-| `tests/test_docs_eval.py` | ตัวให้คะแนนและตัวโหลดคำถามของ `scripts/docs-eval.py` (ตัววัดว่าเอกสารช่วย agent ตอบคำถามได้แค่ไหน ของ DSF-263) | — | `python3 -m unittest tests/test_docs_eval.py` | ผ่าน |
+| `tests/test_docs_eval.py` | ตัวให้คะแนนและตัวโหลดคำถามของ `scripts/docs-eval.py` (ตัววัดว่าเอกสารช่วย agent ตอบคำถามได้แค่ไหน ของ DSF-263) | — | `python3 -m unittest tests/test_docs_eval.py` ต้องรันใน git checkout เพราะ `scripts/docs-eval.py` เรียก `git ls-files` และ `git rev-parse` | ผ่าน |
 
 test ของ express-* ไม่ได้คุม Critical flow เพราะเป็น test ของ skill แต่ละตัว ถ้า skill พัง คนที่ใช้ skill นั้นจะได้รับผลกระทบ แต่การติดตั้งของทั้งทีมยังทำได้
 
