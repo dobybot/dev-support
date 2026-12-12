@@ -95,3 +95,24 @@ capabilities:
         critical: false
         sources: ["scripts/docs-eval.py"]
         tests: ["tests/test_docs_eval.py"]
+
+  - key: DOCS-GATE
+    name: gate ของเอกสาร
+    promise: PR ที่ทำ link เสีย ถอด ID ของ CF หรือแก้โค้ดของ flow โดยไม่แก้เอกสารและไม่ให้เหตุผล ไม่ผ่าน CI
+    code:
+      - .github/workflows/docs-gate.yml
+      - scripts/check-docs.py
+      - scripts/check-id-links.py
+      - scripts/check-doc-change.py
+      - scripts/id-link-gaps.txt
+    scenarios:
+      - name: แก้โค้ดของ flow โดยไม่แก้เอกสารแล้ว gate แดง
+        description: PR ที่แก้ไฟล์ในรายการ code ของ feature map ต้องแก้ docs/ หรือ feature-map/ หรือมีหัวข้อเหตุผลที่ยาวพอ อ่าน feature map ไม่ได้ต้องไม่ผ่าน
+        critical: false
+        sources: ["scripts/check-doc-change.py", ".github/workflows/docs-gate.yml"]
+        tests: ["tests/test_docs_gate.py"]
+      - name: CF ทุกตัวผูกกับ test และ scenario
+        description: CF ที่ไม่มี test หรือ scenario และไม่อยู่ในช่องว่างที่รู้แล้วทำให้ gate แดง
+        critical: false
+        sources: ["scripts/check-id-links.py", "scripts/id-link-gaps.txt"]
+        tests: ["tests/test_docs_gate.py"]

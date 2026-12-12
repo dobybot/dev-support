@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# CF-02 ติดตั้ง MCP server artemis (docs/baseline/critical-flows.md)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

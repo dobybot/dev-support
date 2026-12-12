@@ -55,6 +55,7 @@ Repo นี้คือศูนย์รวม **skill และ MCP server ข
 - ก่อนแก้ skill ที่มี `DEVELOPMENT.md` ให้อ่านไฟล์นั้นก่อนเสมอ — มันบันทึก design decisions
   และข้อห้ามที่ตัดสินใจไว้แล้ว — และอัพเดตมันเมื่อมีการตัดสินใจใหม่
 - แก้ skill ที่มี test ใน `tests/` แล้วรัน test นั้นก่อนเปิด PR (รายการอยู่ใน [docs/reference/tests.md](docs/reference/tests.md))
+- PR ที่แก้ไฟล์ในรายการ `code:` ของ [Feature map](feature-map/dev-support.yaml) ต้องแก้ `docs/` หรือ `feature-map/` ด้วย ถ้าไม่ต้องแก้ให้เขียนหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ในเนื้อ PR ไม่อย่างนั้น CI `docs-gate` ไม่ผ่าน
 - Prose ที่ผู้ใช้อ่านเป็นภาษาไทย ศัพท์ technical คงเป็นอังกฤษ
 
 ### Node app ในโฟลเดอร์ skill

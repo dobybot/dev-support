@@ -28,6 +28,13 @@ repo นี้แจก skill และ MCP server ให้ทีม เอก�
 
 วิธีติดตั้งสำหรับผู้ใช้อยู่ใน [README.md](../README.md) ที่ root ส่วนกติกาของ agent อยู่ใน [AGENTS.md](../AGENTS.md)
 
+## gate ของเอกสาร
+
+workflow `docs-gate` รันทุก PR ที่เข้า `main`
+- `scripts/check-docs.py` ตรวจ link, path, `status:` และทะเบียน
+- `scripts/check-id-links.py` ตรวจว่า CF ทุกตัวมี test ที่เขียน ID ไว้และมี scenario ใน Feature map ช่องว่างที่รู้แล้วอยู่ใน `scripts/id-link-gaps.txt` และลดได้อย่างเดียว
+- `scripts/check-doc-change.py` ไม่ให้ผ่านเมื่อ PR แก้ไฟล์ในรายการ `code:` ของ Feature map แต่ไม่แก้ `docs/` หรือ `feature-map/` ยกเว้นเนื้อ PR มีหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ที่อธิบายเหตุผล
+
 ## ตัววัดเอกสาร
 
 `scripts/docs-eval.py` วัดว่าเอกสารช่วย agent ตอบคำถามเกี่ยวกับ repo ได้แค่ไหน ค่าตั้งต้นและเกณฑ์อยู่ใน `tests/docs_eval/README.md` (DSF-263)
