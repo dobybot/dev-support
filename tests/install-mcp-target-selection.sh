@@ -140,9 +140,9 @@ assert text.count("Remove-McpRegistration -Cli") == 2, "Claude and Codex must bo
 PY
 
 if command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -Command \
-    '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref]$null, [ref]$errors) > $null; if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }' \
-    "$ROOT/install-mcp.ps1"
+  # -Command ไม่ผูก argument ท้ายเข้า $args จึงส่ง path ผ่าน env
+  PS1_PATH="$ROOT/install-mcp.ps1" pwsh -NoProfile -Command \
+    '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($env:PS1_PATH, [ref]$null, [ref]$errors) > $null; if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }'
   pwsh -NoProfile -File "$ROOT/tests/install-mcp-powershell.ps1"
 fi
 
