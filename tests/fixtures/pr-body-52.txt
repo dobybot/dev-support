@@ -1,0 +1,54 @@
+## Ticket
+[DSF-263](https://artemis.dobybot.com/browse/DSF-263) งานข้อ 1 ของ ticket แม่ (ล้าง link และ path ที่เสีย) ไม่มี ticket ลูกแยก
+
+## ปัญหาและผลที่ได้
+ผลประเมินเอกสารวันที่ 12 ธ.ค. 2026 (commit ae5235c) พบ link และ path ที่เสีย 23 จุด agent ที่อ่าน skill ไม่รู้ว่า path เหล่านั้นอยู่ใน repo ไหน และ README บอกจำนวน tool ของ MCP ไม่ตรงกันเอง
+
+หลัง merge
+- path ของ dobybot-monorepo (`docs/security.md`, `docs/deploy-uat-to-prod.md`, `docs/environments.md`, `CONTEXT.md`, `docs/kiwi/kiwi-tcms-rpc-api.md`, `.claude/scripts/kiwi/kiwi.py`, `.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md`, `docs/operations/porting-wip.md`) ใน skill 6 ตัวเป็น link ไป GitHub ของ dobybot-monorepo branch `uat` และบอกชื่อ repo
+- path ของ ez-act ใน `start-work/references/ez-act.md` และ `submit-work/references/ez-act.md` เป็น link ไป ez-act branch `UAT`
+- ตัวอย่างของ learn-diff (`pr-230-etax-link-notify`) ชี้ `.claude/rules/testing.md` ที่ commit ก่อนถูกลบใน DW-33
+- `CLAUDE.md` และ `docs/agents/domain.md` ไม่อ้าง `docs/adr/` ว่ามีอยู่แล้ว
+- README: จำนวน tool ของ MCP artemis เป็น 34 ทั้งสองที่ และเอาโฟลเดอร์ `rules/` ที่ไม่มีออกจากผัง
+
+## สมมติฐาน
+| เรื่อง | ที่ตัดสินเอง | เหตุผล |
+|---|---|---|
+| path ของ repo อื่นใน skill | เขียนเป็น link ไป GitHub ของ repo นั้น โดยข้อความ link ไม่มี backtick | skill ถูกติดตั้งไปใช้ใน repo อื่น path จึงถูกในความหมาย แต่ทั้งคนและตัวตรวจแยกไม่ออกว่าเป็นของ repo ไหน link ที่ชี้ repo ชัดตรวจได้ และ agent ยังเห็น path เดิม |
+| branch ของ link | dobybot-monorepo ใช้ `uat` และ ez-act ใช้ `UAT` | เป็น branch ที่งานเข้าจริง ตรวจแล้วว่ามีทุกไฟล์ (`git cat-file -e origin/uat:<path>` และ `gh api .../contents/...?ref=UAT`) |
+| ตัวอย่างของ learn-diff | ชี้ไฟล์ที่ commit `43e388d` แทนการลบประโยค | เป็นตัวอย่างผลของ PR ในอดีต เนื้อหาถูกตามเวลานั้น |
+| ไม่มี ticket ลูก | ใช้ key ของ ticket แม่ DSF-263 | การสร้าง ticket ใน DSF ต้องให้คนยืนยัน และ orchestrator สั่งให้ทำข้อ 1 ใต้ใบแม่ |
+| คอมเมนต์จำนวน tool ใน `install-mcp.sh:5` (28) และ `install-mcp.ps1:6` (21) | ยังไม่แก้ | เป็นคอมเมนต์ในสคริปต์ ไม่ใช่เอกสาร และการแก้ตัวติดตั้งต้องแก้คู่กับ `.ps1` ที่ต้องเซฟแบบ UTF-8 BOM ควรทำในใบที่แตะตัวติดตั้ง |
+
+## Production Layer
+- Architecture: ไม่เกี่ยว — แก้แค่ข้อความในเอกสาร ไม่ย้ายหรือเปลี่ยนชื่อโฟลเดอร์ skill
+- Testing: แตะ — ตรวจด้วย `check_docs.py --report` ของ dobybot-factory ก่อน 23 จุด หลัง 0 จุด (เหลือ no-status 3 จุดซึ่งเป็นงานข้อ 3)
+- Security: ไม่เกี่ยว — ไม่มี secret และ link ชี้เอกสารที่สมาชิก org อ่านได้อยู่แล้ว
+- Deployment: แตะ — ทีมได้ของใหม่เมื่อ `git pull` ไม่ต้องรันตัวติดตั้งใหม่ ตามกติกาของ repo เป็น PATCH ติด tag หลัง merge ได้
+- Observability: ไม่เกี่ยว — ไม่มี service
+- Learning: แตะ — agent ที่ใช้ skill รู้ว่า path อยู่ใน repo ไหน
+
+## Automation
+- CI: ขาด — DSF-263 (งานข้อ 6 ใส่ CI ที่รัน `check_docs.py`)
+- Auto deploy: ไม่คุ้ม — ทีมใช้ผ่าน `git pull`
+- Automated test: ขาด — DSF-263 (งานข้อ 6)
+- Observability alert: ไม่คุ้ม — ไม่มี service
+- Event auto-fix: ไม่คุ้ม — repo เล็ก แก้เอกสารด้วยคน
+
+## หลักฐาน
+- `python3 <factory>/components/documentation/skills/docs-adoption/scripts/check_docs.py --root . --report` ที่ main: broken-link และ missing-path 23 จุด ที่ branch นี้: 0 จุด
+- ทุกปลายทางของ link ตรวจว่ามีจริงด้วยคำสั่งในตารางสมมติฐาน
+
+ยังไม่ได้ทดสอบ: ยังไม่ได้ลองติดตั้ง skill จาก branch นี้ เพราะไม่ได้แตะตัวติดตั้งหรือโครงโฟลเดอร์
+
+## Deploy และถอยกลับ
+- วิธีปล่อย: merge เข้า `main` แล้วทีม `git pull`
+- วิธีถอย: revert PR นี้
+
+## ยืนยันกับลูกค้า
+- ผู้ใช้: ภายใน (ทีมที่ใช้ skill ของ dev-support)
+- ยืนยันโดย: orchestrator ของ DSF-237
+- วิธียืนยัน: ประเมินซ้ำแล้ว `check_docs.py` ไม่พบ link หรือ path ที่เสีย
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

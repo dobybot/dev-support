@@ -28,6 +28,15 @@ repo นี้แจก skill และ MCP server ให้ทีม เอก�
 
 วิธีติดตั้งสำหรับผู้ใช้อยู่ใน [README.md](../README.md) ที่ root ส่วนกติกาของ agent อยู่ใน [AGENTS.md](../AGENTS.md)
 
+## gate ของเอกสาร
+
+workflow `docs-gate` รันทุก PR ที่เข้า `main`
+- `scripts/check-docs.py` ตรวจ link, path, `status:` และทะเบียน
+- `scripts/check-id-links.py` ตรวจว่า CF ทุกตัวมี test ที่เขียน ID ไว้และมี scenario ใน Feature map ช่องว่างที่รู้แล้วอยู่ใน `scripts/id-link-gaps.txt` PR ที่เพิ่ม ID ในรายการนี้ต้องมีหัวข้อ `## เหตุผลที่เพิ่มช่องว่างของ CF` และ PR ที่ถอดหัวข้อ CF ต้องมีหัวข้อ `## เหตุผลที่ถอด CF` ในเนื้อ PR
+- `scripts/check-doc-change.py` ไม่ให้ผ่านเมื่อ PR แก้ไฟล์ในรายการ `code:` ของ Feature map แต่ไม่แก้ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) หรือ yaml ใน `feature-map/` ยกเว้นเนื้อ PR มีหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ที่ผ่านเกณฑ์ใน `scripts/pr_reason.py` ทุก path ในรายการ `code:` ต้องเป็นไฟล์หรือโฟลเดอร์ที่มีอยู่จริง ไม่อย่างนั้น gate ไม่ผ่าน
+
+ตัวตรวจทั้งสามใน CI เป็นฉบับของ `main` ไม่ใช่ของ PR การแก้กติกาของ gate จึงมีผลกับ PR ถัดไปหลัง merge
+
 ## ตัววัดเอกสาร
 
 `scripts/docs-eval.py` วัดว่าเอกสารช่วย agent ตอบคำถามเกี่ยวกับ repo ได้แค่ไหน ค่าตั้งต้นและเกณฑ์อยู่ใน `tests/docs_eval/README.md` (DSF-263)

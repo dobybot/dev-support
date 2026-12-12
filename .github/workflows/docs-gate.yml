@@ -1,0 +1,105 @@
+# ตรวจเอกสารและ test ทุก PR ที่เข้า main (DSF-263)
+# - scripts/check-docs.py: link, path ใน code span, status ตามโฟลเดอร์ชั้น และทะเบียน Baseline
+# - scripts/check-id-links.py: CF-xx ผูกกับ test ใน tests/ และ scenario ใน feature-map/
+#   ช่องว่างที่เพิ่มและ CF ที่หายเทียบกับ base ต้องมีหัวข้อเหตุผลในเนื้อ PR
+# - scripts/check-doc-change.py: PR ที่แก้โค้ดของ flow ต้องแก้เอกสาร หรือมีหัวข้อ ## เหตุผลที่ไม่แก้เอกสาร
+#
+# ตัวตรวจทั้งสามตัดสินด้วยฉบับของ base (checkout ไว้ที่ base/) และรันด้วย python -I กับ checkout ของ PR (pr/)
+# PR จึงแก้ตัวตรวจหรือวางโมดูลชื่อซ้ำเพื่อให้ตัวเองผ่านไม่ได้ ถ้า base ยังไม่มีตัวตรวจ (PR ที่เพิ่ม gate นี้เอง)
+# จะใช้ฉบับของ PR และเตือนใน log การแก้ไฟล์ workflow นี้เองยังต้องอาศัยคน review
+# เนื้อ PR ส่งผ่าน env PR_BODY เท่านั้น ห้ามใส่ ${{ }} ของเนื้อ PR ใน run:
+#
+# test ใน tests/ ที่รันบน Linux ได้ใช้ฉบับของ PR ข้ามสองตัว:
+#   tests/install-mcp-target-selection.sh ล้มด้วย exit 126 เพราะ install-mcp.sh ถูก commit เป็นโหมด 100644
+#     ตั้งแต่ 0607c2b ใส่กลับเมื่อแก้โหมดไฟล์แล้ว
+#   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
+# ติดตั้ง PyYAML, markdown-it-py และ mdurl ที่ตรึงเวอร์ชันและ hash ตามรายการของ base ใน venv ไม่ใช้ secret
+name: docs-gate
+
+on:
+  pull_request:
+    branches: [main]
+    # edited ทำให้ด่านรันใหม่เมื่อแก้เนื้อ PR ซึ่งมีหัวข้อเหตุผล
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs-gate:
+    name: docs-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: checkout ของ PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: checkout ของ base สำหรับตัวตรวจ
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: เลือกตัวตรวจและติดตั้ง dependency ที่ตรึง hash
+        run: |
+          set -euo pipefail
+          gate="$GITHUB_WORKSPACE/base/scripts"
+          if [ ! -f "$gate/check-doc-change.py" ] || [ ! -f "$gate/requirements-docs-gate.txt" ]; then
+            echo "::warning::base ยังไม่มีตัวตรวจของ docs-gate จึงใช้ฉบับของ PR"
+            gate="$GITHUB_WORKSPACE/pr/scripts"
+          fi
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps --require-hashes -r "$gate/requirements-docs-gate.txt"
+          echo "GATE=$gate" >> "$GITHUB_ENV"
+          echo "PY=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+
+      - name: link, path, status และทะเบียน Baseline
+        working-directory: pr
+        run: |
+          "$PY" -I "$GATE/check-docs.py" --root . --no-repo-exempt
+
+      - name: CF-xx ผูกกับ test และ feature map
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          "$PY" -I "$GATE/check-id-links.py" --root . --base "$BASE_SHA"
+
+      - name: PR ที่แก้โค้ดของ flow แก้เอกสารด้วย
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          "$PY" -I "$GATE/check-doc-change.py" --root . --base "$BASE_SHA" --head "$HEAD_SHA"
+
+      - name: test ของ Python
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        run: |
+          "$PY" -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: test ของ skill (shell)
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        run: |
+          set -euo pipefail
+          for test in tests/express-datadict-d2.sh tests/express-jigsaw-erd.sh \
+                      tests/express-testcase-design.sh tests/express-testcase-upload.sh; do
+            echo "::group::$test"
+            bash "$test"
+            echo "::endgroup::"
+          done
