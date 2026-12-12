@@ -13,7 +13,7 @@ owner: tanin-t
 
 <!-- test-map:start (สร้างด้วย python scripts/gen-test-map.py --write ห้ามแก้ด้วยมือ) -->
 
-รวม 5 capability, 15 scenario (มี test 10, ยังไม่มี 5), 9 ไฟล์ test และ 95 กรณี
+รวม 5 capability, 15 scenario (มี test 10, ยังไม่มี 5), 9 ไฟล์ test และ 102 กรณี
 
 ## ราย capability
 
@@ -27,9 +27,9 @@ scenario ที่ยังไม่มี test: 3
 
 | scenario | CF | ไฟล์ test | รันอย่างไร |
 |---|---|---|---|
-| ลงทะเบียนเฉพาะ agent ที่เลือก | CF-02 | `tests/install-mcp-target-selection.sh` | `bash tests/install-mcp-target-selection.sh` |
-| ลงทะเบียนซ้ำได้และล้มให้เห็นเมื่อ add ไม่สำเร็จ | CF-02 | `tests/install-mcp-powershell.ps1` | `pwsh -File tests/install-mcp-powershell.ps1` |
-| install-mcp.ps1 คง UTF-8 BOM | CF-02 | `tests/install-mcp-target-selection.sh` | `bash tests/install-mcp-target-selection.sh` |
+| `ลงทะเบียนเฉพาะ agent ที่เลือก` | CF-02 | `tests/install-mcp-target-selection.sh` | `bash tests/install-mcp-target-selection.sh` |
+| `ลงทะเบียนซ้ำได้และล้มให้เห็นเมื่อ add ไม่สำเร็จ` | CF-02 | `tests/install-mcp-powershell.ps1` | `pwsh -File tests/install-mcp-powershell.ps1` |
+| `install-mcp.ps1 คง UTF-8 BOM` | CF-02 | `tests/install-mcp-target-selection.sh` | `bash tests/install-mcp-target-selection.sh` |
 
 scenario ที่ยังไม่มี test: 1
 
@@ -41,11 +41,11 @@ scenario ที่ยังไม่มี test: 1
 
 | scenario | CF | ไฟล์ test | รันอย่างไร |
 |---|---|---|---|
-| express-datadict รวม ERD ทั้ง project | - | `tests/express-datadict-d2.sh` | `bash tests/express-datadict-d2.sh` |
-| express-jigsaw-erd รวม fragment ใหม่โดยไม่ทำของเดิมหาย | - | `tests/express-jigsaw-erd.sh` | `bash tests/express-jigsaw-erd.sh` |
-| express-testcase ออกแบบและ upload test case ตามกติกา | - | `tests/express-testcase-design.sh` | `bash tests/express-testcase-design.sh` |
-| express-testcase ออกแบบและ upload test case ตามกติกา | - | `tests/express-testcase-upload.sh` | `bash tests/express-testcase-upload.sh` |
-| docs-eval ให้คะแนนคำตอบได้ถูก | - | `tests/test_docs_eval.py` | `python3 -m unittest tests/test_docs_eval.py` |
+| `express-datadict รวม ERD ทั้ง project` | - | `tests/express-datadict-d2.sh` | `bash tests/express-datadict-d2.sh` |
+| `express-jigsaw-erd รวม fragment ใหม่โดยไม่ทำของเดิมหาย` | - | `tests/express-jigsaw-erd.sh` | `bash tests/express-jigsaw-erd.sh` |
+| `express-testcase ออกแบบและ upload test case ตามกติกา` | - | `tests/express-testcase-design.sh` | `bash tests/express-testcase-design.sh` |
+| `express-testcase ออกแบบและ upload test case ตามกติกา` | - | `tests/express-testcase-upload.sh` | `bash tests/express-testcase-upload.sh` |
+| `docs-eval ให้คะแนนคำตอบได้ถูก` | - | `tests/test_docs_eval.py` | `python3 -m unittest tests/test_docs_eval.py` |
 
 ทุก scenario มี test
 
@@ -53,9 +53,9 @@ scenario ที่ยังไม่มี test: 1
 
 | scenario | CF | ไฟล์ test | รันอย่างไร |
 |---|---|---|---|
-| แก้โค้ดของ flow โดยไม่แก้เอกสารแล้ว gate แดง | - | `tests/test_docs_gate.py` | `python3 -m unittest tests/test_docs_gate.py` |
-| CF ทุกตัวผูกกับ test และ scenario | - | `tests/test_docs_gate.py` | `python3 -m unittest tests/test_docs_gate.py` |
-| ตาราง test ราย capability ตรงกับโค้ด | - | `tests/test_gen_test_map.py` | `python3 -m unittest tests/test_gen_test_map.py` |
+| `แก้โค้ดของ flow โดยไม่แก้เอกสารแล้ว gate แดง` | - | `tests/test_docs_gate.py` | `python3 -m unittest tests/test_docs_gate.py` |
+| `CF ทุกตัวผูกกับ test และ scenario` | - | `tests/test_docs_gate.py` | `python3 -m unittest tests/test_docs_gate.py` |
+| `ตาราง test ราย capability ตรงกับโค้ด` | - | `tests/test_gen_test_map.py` | `python3 -m unittest tests/test_gen_test_map.py` |
 
 ทุก scenario มี test
 
@@ -142,7 +142,7 @@ scenario ที่ยังไม่มี test: 1
 | `DocChangeTest.test_no_code_passes` | `tests/test_docs_gate.py:125` |
 | `DocChangeTest.test_reason_passes` | `tests/test_docs_gate.py:129` |
 | `DocChangeTest.test_checked_checkbox_counts` | `tests/test_docs_gate.py:132` |
-| `DocChangeTest.test_reason_bypasses_fail` | `tests/test_docs_gate.py:135` |
+| แสดงเฉพาะตำแหน่ง | `tests/test_docs_gate.py:135` |
 | `DocChangeTest.test_reason_in_blockquote_and_list_counts` | `tests/test_docs_gate.py:193` |
 | `DocChangeTest.test_harmless_inline_html_counts` | `tests/test_docs_gate.py:198` |
 | `DocChangeTest.test_list_continuation_counts` | `tests/test_docs_gate.py:205` |
@@ -154,7 +154,7 @@ scenario ที่ยังไม่มี test: 1
 | `DocChangeTest.test_broken_yml_exits_2` | `tests/test_docs_gate.py:244` |
 | `DocChangeTest.test_bad_structure_exits_2` | `tests/test_docs_gate.py:247` |
 | `DocChangeTest.test_bad_paths_exit_2` | `tests/test_docs_gate.py:263` |
-| `DocChangeTest.test_duplicate_key_exits_2` | `tests/test_docs_gate.py:269` |
+| แสดงเฉพาะตำแหน่ง | `tests/test_docs_gate.py:269` |
 | `DocChangeTest.test_uppercase_extension_is_read` | `tests/test_docs_gate.py:272` |
 | `DocChangeTest.test_directory_without_slash_is_folder` | `tests/test_docs_gate.py:275` |
 | `DocChangeTest.test_missing_feature_map_exits_2` | `tests/test_docs_gate.py:281` |
@@ -214,10 +214,17 @@ scenario ที่ยังไม่มี test: 1
 | `GenTestMapTest.test_missing_test_file_exits_2_with_feature_map_name` | `tests/test_gen_test_map.py:121` |
 | `GenTestMapTest.test_untracked_test_file_exits_2` | `tests/test_gen_test_map.py:128` |
 | `GenTestMapTest.test_broken_yaml_exits_2` | `tests/test_gen_test_map.py:133` |
-| `GenTestMapTest.test_duplicate_key_exits_2` | `tests/test_gen_test_map.py:139` |
+| แสดงเฉพาะตำแหน่ง | `tests/test_gen_test_map.py:139` |
 | `GenTestMapTest.test_tests_not_a_list_exits_2` | `tests/test_gen_test_map.py:143` |
 | `GenTestMapTest.test_missing_doc_or_marker_exits_2` | `tests/test_gen_test_map.py:147` |
-| `GenTestMapTest.test_repo_table_matches_code` | `tests/test_gen_test_map.py:155` |
+| แสดงเฉพาะตำแหน่ง | `tests/test_gen_test_map.py:155` |
+| `GenTestMapTest.test_sensitive_capability_and_scenario_names_hidden` | `tests/test_gen_test_map.py:173` |
+| `GenTestMapTest.test_unreadable_pass_line_exits_2` | `tests/test_gen_test_map.py:187` |
+| `GenTestMapTest.test_uncounted_python_test_exits_2` | `tests/test_gen_test_map.py:193` |
+| `GenTestMapTest.test_null_byte_python_exits_2` | `tests/test_gen_test_map.py:199` |
+| `GenTestMapTest.test_recursion_and_memory_errors_exit_2` | `tests/test_gen_test_map.py:203` |
+| แสดงเฉพาะตำแหน่ง | `tests/test_gen_test_map.py:210` |
+| `GenTestMapTest.test_repo_table_matches_code` | `tests/test_gen_test_map.py:218` |
 
 ## ไฟล์ test ที่ไม่มี scenario อ้าง
 

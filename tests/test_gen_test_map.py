@@ -87,7 +87,7 @@ class GenTestMapTest(unittest.TestCase):
     def test_cases_and_locations(self) -> None:
         self.gen("--write")
         doc = self.doc()
-        self.assertIn(f"| เลือก skill แล้วได้ link | {FLOW} | `tests/install.sh` | `bash tests/install.sh` |", doc)
+        self.assertIn(f"| `เลือก skill แล้วได้ link` | {FLOW} | `tests/install.sh` | `bash tests/install.sh` |", doc)
         self.assertIn("| `install links skills` | `tests/install.sh:4` |", doc)
         self.assertIn("| `InstallTest.test_links_skill` | `tests/test_install.py:5` |", doc)
         self.assertNotIn("helper", doc)
@@ -151,6 +151,69 @@ class GenTestMapTest(unittest.TestCase):
         self.assertEqual(self.gen()[0], 2)
         self.write("docs/reference/test-map.md", DOC + gen.END + "\n")
         self.assertEqual(self.gen()[0], 2)
+
+    def test_junction_bypass_and_word_tokens_hidden(self) -> None:
+        self.write("tests/test_install.py", PY_TEST + (
+            "\n\nclass MoreTest(unittest.TestCase):\n"
+            "    def test_junction_target(self):\n        pass\n\n"
+            "    def test_bypass_guard(self):\n        pass\n\n"
+            "    def test_pat_rotated(self):\n        pass\n\n"
+            "    def test_apiKey_missing(self):\n        pass\n\n"
+            "    def test_patch_applies(self):\n        pass\n\n"
+            "    def test_monkey_runs(self):\n        pass\n"
+        ))
+        self.gen("--write")
+        doc = self.doc()
+        for name in ("junction", "bypass", "test_pat_rotated", "apiKey"):
+            self.assertNotIn(name, doc)
+        self.assertIn("`MoreTest.test_patch_applies`", doc)
+        self.assertIn("`MoreTest.test_monkey_runs`", doc)
+        self.assertIn("| แสดงเฉพาะตำแหน่ง | `tests/test_install.py:", doc)
+
+    def test_sensitive_capability_and_scenario_names_hidden(self) -> None:
+        self.write("feature-map/app.yaml", FEATURE_MAP + (
+            "  - key: AUTHZ\n    name: ตรวจสิทธิ์ token\n    code: [install.sh]\n    scenarios:\n"
+            "      - name: ปฏิเสธเมื่อไม่มีสิทธิ์\n        tests: [\"tests/install.sh\"]\n"
+            "      - name: ยังไม่ทำ\n        tests: []\n"
+        ))
+        self.assertEqual(self.gen("--write")[0], 0)
+        doc = self.doc()
+        for text in ("AUTHZ", "ตรวจสิทธิ์", "ปฏิเสธเมื่อไม่มีสิทธิ์", "ยังไม่ทำ"):
+            self.assertNotIn(text, doc)
+        self.assertIn("### capability ที่แสดงเฉพาะตำแหน่ง (`feature-map/app.yaml`)", doc)
+        self.assertEqual(doc.count("scenario ที่ยังไม่มี test: 1"), 1)
+        self.assertIn("ยังไม่มี 2)", doc)
+
+    def test_unreadable_pass_line_exits_2(self) -> None:
+        self.write("tests/install.sh", SHELL_TEST + "printf '%s\\n' \"PASS: $name\"\n")
+        code, out = self.gen()
+        self.assertEqual(code, 2)
+        self.assertIn("tests/install.sh:5", out)
+
+    def test_uncounted_python_test_exits_2(self) -> None:
+        self.write("tests/test_install.py", PY_TEST + "\nif True:\n    class Hidden(unittest.TestCase):\n        def test_x(self):\n            pass\n")
+        code, out = self.gen()
+        self.assertEqual(code, 2)
+        self.assertIn("tests/test_install.py:", out)
+
+    def test_null_byte_python_exits_2(self) -> None:
+        (self.root / "tests/test_install.py").write_bytes(b"def test_a():\n    pass\n\0\n")
+        self.assertEqual(self.gen()[0], 2)
+
+    def test_recursion_and_memory_errors_exit_2(self) -> None:
+        from unittest import mock
+
+        for error in (RecursionError, MemoryError, ValueError):
+            with self.subTest(error.__name__), mock.patch.object(gen, "cases", side_effect=error("x")):
+                self.assertEqual(self.gen()[0], 2)
+
+    def test_pipe_in_path_is_escaped(self) -> None:
+        self.write("tests/a|b.sh", SHELL_TEST)
+        self.git("add", "-A")
+        self.write("feature-map/app.yaml", FEATURE_MAP.replace("tests/install.sh", "tests/a|b.sh"))
+        self.assertEqual(self.gen("--write")[0], 0)
+        self.assertIn("`tests/a\\|b.sh`", self.doc())
+        self.assertNotIn("`tests/a|b.sh`", self.doc())
 
     def test_repo_table_matches_code(self) -> None:
         code, out = run(["--root", str(REPO)])

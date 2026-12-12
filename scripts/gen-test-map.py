@@ -8,7 +8,10 @@
 - ส่วนที่สอง: กรณีในแต่ละไฟล์ test ที่ feature map อ้าง พร้อม `ไฟล์:บรรทัด`
   Python ใช้ method หรือฟังก์ชัน test_* (อ่านด้วย ast) shell และ PowerShell ใช้ข้อความ `PASS:` ของสคริปต์
   ไฟล์ .test.ts ใช้ชื่อใน it() หรือ test()
-  ชื่อที่มีคำใน HIDDEN_WORDS (สิทธิ์, token, การยืนยันตัวตน, path ที่ชี้ออกนอก clone) แสดงแค่ตำแหน่ง
+  ชื่อกรณี ชื่อ scenario และชื่อหรือ key ของ capability ที่มีคำใน HIDDEN_WORDS หรือ HIDDEN_TOKENS
+  (สิทธิ์, token, การยืนยันตัวตน, path ที่ชี้ออกนอก clone) แสดงแค่ตำแหน่ง capability แบบนี้ไม่ลงจำนวน
+  scenario ที่ยังไม่มี test แยก แต่นับรวมในยอดรวม
+  บรรทัดที่มี PASS: แต่อ่านชื่อไม่ได้ หรือ def test ที่ไม่อยู่ชั้นบนสุดของ class หรือ module จบด้วย exit 2
 - ไฟล์ test ที่ไม่มี scenario ไหนอ้าง ลงแค่จำนวน
 
 ไม่ใส่ --write: เทียบกับเอกสาร ไม่ตรงจบด้วย exit 1 (docs-gate ใช้โหมดนี้)
@@ -44,8 +47,11 @@ END = "<!-- test-map:end -->"
 MARKER_WORD = "test-map:"
 HIDDEN_WORDS = (
     "token", "auth", "perm", "สิทธิ์", "ยืนยันตัวตน", "admin", "credential", "secret", "password", "passwd",
-    "login", "outside", "นอก", "escape", "traversal", "symlink", "..",
+    "login", "outside", "นอก", "escape", "traversal", "symlink", "..", "junction", "bypass", "privilege",
+    "ssh", "sudo", "bearer", "oauth",
 )
+# คำสั้นที่เป็น substring ของคำทั่วไป (patch, monkey) เทียบเป็นคำในชื่อที่คั่นด้วย _ - ช่องว่าง หรือ camelCase
+HIDDEN_TOKENS = frozenset({"pat", "key", "keys"})
 TEST_FILE = re.compile(r"^tests/[^/]+\.(sh|ps1)$|(^|/)test_[^/]+\.py$|\.(test|spec)\.[jt]sx?$")
 PASS_LINE = re.compile(r"""(?:echo|printf|Write-Host)\s+['"]PASS:\s*([^'"\\\n]+)""")
 JS_CASE = re.compile(r"""\b(?:it|test)\(\s*(['"`])(.+?)\1""")
@@ -61,10 +67,16 @@ def tracked(root: Path) -> set[str]:
     return {p for p in out.decode("utf-8").split("\0") if p}
 
 
-def shown(name: str) -> str:
-    if any(word in name.lower() for word in HIDDEN_WORDS):
-        return "แสดงเฉพาะตำแหน่ง"
-    return f"`{cell(name)}`"
+def hidden(name: object) -> bool:
+    text = str(name)
+    if any(word in text.lower() for word in HIDDEN_WORDS):
+        return True
+    words = re.split(r"[^a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text).lower())
+    return any(word in HIDDEN_TOKENS for word in words)
+
+
+def shown(name: object) -> str:
+    return "แสดงเฉพาะตำแหน่ง" if hidden(name) else f"`{cell(name)}`"
 
 
 def cell(text: object) -> str:
@@ -99,11 +111,17 @@ def cases(root: Path, path: str) -> list[tuple[str, int]]:
                 ]
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
                 found.append((node.name, node.lineno))
+        counted = {line for _, line in found}
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test") and node.lineno not in counted:
+                raise ConfigError(f"{path}:{node.lineno} มี {node.name} ที่ตัวสร้างนับไม่ได้ (อยู่ใต้ if, try หรือฟังก์ชันอื่น) ย้ายขึ้นชั้นบนสุดของ class หรือ module")
     else:
         pattern = JS_CASE if re.search(r"\.[jt]sx?$", path) else PASS_LINE
         for number, line in enumerate(text.split("\n"), start=1):
-            for match in pattern.finditer(line):
-                found.append((match.group(match.lastindex).strip(), number))
+            matches = list(pattern.finditer(line))
+            if pattern is PASS_LINE and "PASS:" in line and not matches:
+                raise ConfigError(f"{path}:{number} มี PASS: ที่ตัวสร้างอ่านชื่อไม่ได้ ใช้รูป echo \"PASS: ชื่อ\" บรรทัดเดียว")
+            found += [(match.group(match.lastindex).strip(), number) for match in matches]
     return sorted(found, key=lambda item: item[1]) or [("ทั้งไฟล์", 1)]
 
 
@@ -146,7 +164,11 @@ def render(root: Path) -> tuple[str, dict[str, int]]:
         if source != current:
             current = source
             body += [f"feature map `{source}`: {cell(feature)}", ""]
-        body += [f"### `{cell(cap.get('key', ''))}` {cell(cap.get('name', ''))}", ""]
+        secret = hidden(cap.get("key", "")) or hidden(cap.get("name", ""))
+        if secret:
+            body += [f"### capability ที่แสดงเฉพาะตำแหน่ง (`{cell(source)}`)", ""]
+        else:
+            body += [f"### `{cell(cap.get('key', ''))}` {cell(cap.get('name', ''))}", ""]
         rows = []
         untested = 0
         for scenario in cap.get("scenarios") or []:
@@ -157,21 +179,22 @@ def render(root: Path) -> tuple[str, dict[str, int]]:
                 continue
             flow = CF.match(str(scenario.get("description", "")))
             for test in tests:
-                rows.append(f"| {cell(scenario.get('name', ''))} | {flow[1] if flow else '-'} | `{test}` | {run_command(test)} |")
+                rows.append(f"| {shown(scenario.get('name', ''))} | {flow[1] if flow else '-'} | `{cell(test)}` | {run_command(cell(test))} |")
                 if test not in referenced:
                     referenced.append(test)
         stats["untested"] += untested
         if rows:
             body += ["| scenario | CF | ไฟล์ test | รันอย่างไร |", "|---|---|---|---|", *rows, ""]
-        body.append(f"scenario ที่ยังไม่มี test: {untested}" if untested else "ทุก scenario มี test")
-        body.append("")
+        if not secret:
+            body.append(f"scenario ที่ยังไม่มี test: {untested}" if untested else "ทุก scenario มี test")
+            body.append("")
     body += ["## กรณีในแต่ละไฟล์ test", ""]
     for test in sorted(referenced):
         found = cases(root, test)
         stats["file"] += 1
         stats["case"] += len(found)
-        body += [f"### `{test}`", "", f"รัน: {run_command(test)}", "", "| กรณี | ตำแหน่ง |", "|---|---|"]
-        body += [f"| {shown(name)} | `{test}:{line}` |" for name, line in found]
+        body += [f"### `{cell(test)}`", "", f"รัน: {run_command(cell(test))}", "", "| กรณี | ตำแหน่ง |", "|---|---|"]
+        body += [f"| {shown(name)} | `{cell(test)}:{line}` |" for name, line in found]
         body.append("")
     unbound = sorted(p for p in files if TEST_FILE.search(p) and p not in referenced)
     stats["unbound"] = len(unbound)
@@ -219,7 +242,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         doc = path.read_text(encoding="utf-8")
         block, stats = render(args.root)
         expected = splice(doc, block)
-    except (ConfigError, OSError, UnicodeDecodeError, subprocess.CalledProcessError) as error:
+    except (
+        ConfigError, OSError, ValueError, UnicodeError, RecursionError, MemoryError, subprocess.CalledProcessError
+    ) as error:
         print(f"ตาราง test ราย capability: ล้ม ({error})")
         return 2
     if args.write:
