@@ -1,6 +1,6 @@
 # Kiwi API Reference Notes for Skills
 
-Use `docs/kiwi/kiwi-tcms-rpc-api.md` as the source of truth for the full Kiwi TCMS RPC API:
+Use [docs/kiwi/kiwi-tcms-rpc-api.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/kiwi/kiwi-tcms-rpc-api.md) in dobybot-monorepo as the source of truth for the full Kiwi TCMS RPC API:
 
 ```text
 docs/kiwi/kiwi-tcms-rpc-api.md
@@ -48,7 +48,7 @@ not a second general-purpose Kiwi client.
 
 ## Common RPC methods for Cypress sync
 
-For details, signatures, permissions, and the complete method index, read `docs/kiwi/kiwi-tcms-rpc-api.md`.
+For details, signatures, permissions, and the complete method index, read [docs/kiwi/kiwi-tcms-rpc-api.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/kiwi/kiwi-tcms-rpc-api.md) in dobybot-monorepo.
 
 Commonly used methods:
 

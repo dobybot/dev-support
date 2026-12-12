@@ -11,8 +11,8 @@ Skill นี้รัน Cypress test suite ทั้งหมด แล้ว�
 
 - `task dev` ต้องรันอยู่ก่อน (Cypress ต้องการ `FRONTEND_HOST` และ `BACKEND_HOST`)
 - กรอก `KIWI_PASSWORD` ที่แท้จริงใน `.claude/scripts/kiwi/.env` ก่อนรัน
-- อ่านรายละเอียด API/method/field หลักจาก `docs/kiwi/kiwi-tcms-rpc-api.md`
-- อ่าน notes เฉพาะ instance/workflow จาก `.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md`
+- อ่านรายละเอียด API/method/field หลักจาก [docs/kiwi/kiwi-tcms-rpc-api.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/kiwi/kiwi-tcms-rpc-api.md) ของ dobybot-monorepo
+- อ่าน notes เฉพาะ instance/workflow จาก [.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md) ของ dobybot-monorepo
 
 ## Status mapping
 
