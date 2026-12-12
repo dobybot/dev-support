@@ -9,9 +9,7 @@
 # จะใช้ฉบับของ PR และเตือนใน log การแก้ไฟล์ workflow นี้เองยังต้องอาศัยคน review
 # เนื้อ PR ส่งผ่าน env PR_BODY เท่านั้น ห้ามใส่ ${{ }} ของเนื้อ PR ใน run:
 #
-# test ใน tests/ ที่รันบน Linux ได้ใช้ฉบับของ PR ข้ามสองตัว:
-#   tests/install-mcp-target-selection.sh ล้มด้วย exit 126 เพราะ install-mcp.sh ถูก commit เป็นโหมด 100644
-#     ตั้งแต่ 0607c2b ใส่กลับเมื่อแก้โหมดไฟล์แล้ว
+# test ใน tests/ ที่รันบน Linux ได้ใช้ฉบับของ PR ข้ามหนึ่งตัว:
 #   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
 # ติดตั้ง PyYAML, markdown-it-py และ mdurl ที่ตรึงเวอร์ชันและ hash ตามรายการของ base ใน venv ไม่ใช้ secret
 name: docs-gate
@@ -109,7 +107,8 @@ jobs:
         run: |
           set -euo pipefail
           for test in tests/express-datadict-d2.sh tests/express-jigsaw-erd.sh \
-                      tests/express-testcase-design.sh tests/express-testcase-upload.sh; do
+                      tests/express-testcase-design.sh tests/express-testcase-upload.sh \
+                      tests/install-mcp-target-selection.sh; do
             echo "::group::$test"
             bash "$test"
             echo "::endgroup::"
