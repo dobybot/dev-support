@@ -1,3 +1,4 @@
+# CF-02 install MCP server artemis (docs/baseline/critical-flows.md)
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $PSScriptRoot

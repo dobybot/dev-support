@@ -51,3 +51,4 @@ description: Summarize the full session, verify actual code changes (AI vs Devel
 - หากเคยบันทึก Session ID เดียวกันไปแล้ว ให้เพิ่มเป็นแถวใหม่ต่อท้าย (ไม่แก้ไขแถวเดิม) เพื่อรักษา audit trail
 
 หากเข้าใจโครงสร้างและเงื่อนไขใหม่นี้แล้ว ให้จัดการไฟล์ Log ทันที และตอบกลับสั้นๆ ว่า "System Ready"
+

@@ -1,0 +1,63 @@
+# ตรวจเอกสารและ test ทุก PR ที่เข้า main (DSF-263)
+# - scripts/check-docs.py: link, path ใน code span, status ตามโฟลเดอร์ชั้น และทะเบียน Baseline
+# - scripts/check-id-links.py: CF-xx ผูกกับ test ใน tests/ และ scenario ใน feature-map/
+# - scripts/check-doc-change.py: PR ที่แก้โค้ดของ flow ต้องแก้ docs/ หรือ feature-map/ หรือมีหัวข้อเหตุผล
+#   เนื้อ PR ส่งผ่าน env PR_BODY เท่านั้น ห้ามใส่ ${{ }} ของเนื้อ PR ใน run:
+# - test ใน tests/ ที่รันบน Linux ได้ ข้ามสองตัว:
+#   tests/install-mcp-target-selection.sh ล้มด้วย exit 126 เพราะ install-mcp.sh ถูก commit เป็นโหมด 100644
+#     ตั้งแต่ 0607c2b ใส่กลับเมื่อแก้โหมดไฟล์แล้ว (ช่องว่างของ CF-02 ใน docs/baseline/critical-flows.md)
+#   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
+# ใช้แค่ python3 และ bash ของ runner ไม่ติดตั้งอะไรและไม่ใช้ secret
+name: docs-gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs-gate:
+    name: docs-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: link, path, status และทะเบียน Baseline
+        run: python3 scripts/check-docs.py
+
+      - name: CF-xx ผูกกับ test และ feature map
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-id-links.py
+
+      - name: PR ที่แก้โค้ดของ flow แก้เอกสารด้วย
+        if: ${{ !cancelled() }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check-doc-change.py --base "$BASE_SHA" --head "$HEAD_SHA"
+
+      - name: test ของ Python
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: test ของ skill (shell)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          for test in tests/express-datadict-d2.sh tests/express-jigsaw-erd.sh \
+                      tests/express-testcase-design.sh tests/express-testcase-upload.sh; do
+            echo "::group::$test"
+            bash "$test"
+            echo "::endgroup::"
+          done
