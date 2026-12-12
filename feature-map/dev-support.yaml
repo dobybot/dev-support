@@ -1,0 +1,97 @@
+feature: ติดตั้งและแจก skill กับ MCP ของทีม
+capabilities:
+  - key: SKILL-INSTALL
+    name: ติดตั้งและอัปเดต skill
+    promise: คนในทีมเลือก skill ลง Claude Code, Codex หรือทั้งสองได้ และ git pull อัปเดต skill ที่ลงไว้ให้เอง
+    code:
+      - install.sh
+      - install.ps1
+      - skills/
+    scenarios:
+      - name: เลือก skill แล้วได้ symlink ชี้เข้า clone
+        description: CF-01 ทุก skill ที่มี SKILL.md ใน skills/<group>/<ชื่อ>/ ขึ้นในเมนู และ skill ที่เลือกเป็น link ชี้กลับ clone ไม่ใช่สำเนา
+        critical: true
+        sources: ["install.sh", "install.ps1"]
+        tests: []
+      - name: รันบน Git Bash แล้วส่งต่อให้ PowerShell
+        description: CF-01 install.sh บน Git Bash หรือ MSYS ส่งงานให้ install.ps1 เพราะ ln -s บน Git Bash คัดลอกโฟลเดอร์
+        critical: true
+        sources: ["install.sh", "install.ps1"]
+        tests: []
+      - name: skill ที่มี node app ลง dependency ให้เอง
+        description: ตัวติดตั้งหา package.json ในโฟลเดอร์ skill แล้วรัน pnpm install หรือ npm และจบด้วย error พร้อมวิธีลงเมื่อไม่มี node
+        critical: false
+        sources: ["install.sh", "install.ps1"]
+        tests: []
+
+  - key: MCP-INSTALL
+    name: ติดตั้ง MCP server artemis
+    promise: คนในทีมลงทะเบียน artemis แบบ global ให้ agent ที่เลือกได้ในคำสั่งเดียว และรู้ทันทีว่า server เปิดได้
+    code:
+      - install-mcp.sh
+      - install-mcp.ps1
+      - mcp/artemis/artemis-mcp.mjs
+    scenarios:
+      - name: ลงทะเบียนเฉพาะ agent ที่เลือก
+        description: CF-02 เลือกผ่านเมนูหรือ --claude, --codex, --both, --target แล้วลงทะเบียนเฉพาะ agent นั้น
+        critical: true
+        sources: ["install-mcp.sh", "install-mcp.ps1"]
+        tests: ["tests/install-mcp-target-selection.sh"]
+      - name: ลงทะเบียนซ้ำได้และล้มให้เห็นเมื่อ add ไม่สำเร็จ
+        description: CF-02 remove ที่ล้มเพราะไม่มีรายการเดิมไม่หยุดการติดตั้ง แต่ mcp add ที่ล้มทำให้ตัวติดตั้งจบด้วย error
+        critical: true
+        sources: ["install-mcp.sh", "install-mcp.ps1"]
+        tests: ["tests/install-mcp-powershell.ps1"]
+      - name: install-mcp.ps1 คง UTF-8 BOM
+        description: CF-02 PowerShell 5.1 อ่านข้อความไทยได้เพราะไฟล์ขึ้นต้นด้วย BOM
+        critical: true
+        sources: ["install-mcp.ps1"]
+        tests: ["tests/install-mcp-target-selection.sh"]
+      - name: smoke-test บอกจำนวน tool หลังลงทะเบียน
+        description: ตัวติดตั้งเปิด bundle แล้วขอ tools/list และเตือนเมื่อได้ 0 tool
+        critical: false
+        sources: ["install-mcp.sh", "install-mcp.ps1"]
+        tests: []
+
+  - key: MCP-BUNDLE
+    name: refresh bundle ของ MCP artemis
+    promise: maintainer แทน bundle ด้วยรุ่นใหม่ได้ และทีมได้รุ่นใหม่เมื่อ git pull โดยไม่ต้องรันตัวติดตั้งซ้ำ
+    code:
+      - mcp/artemis/artemis-mcp.mjs
+      - mcp/artemis/README.md
+    scenarios:
+      - name: แทน bundle แล้วทุกเครื่องใช้รุ่นใหม่หลัง restart
+        description: CF-03 path ของ bundle ไม่เปลี่ยน ตาราง "เวอร์ชัน bundle" จำนวน tool ใน README และคอมเมนต์หัวไฟล์ของตัวติดตั้งตรงกับ bundle
+        critical: true
+        sources: ["mcp/artemis/README.md"]
+        tests: []
+
+  - key: SKILL-TESTS
+    name: test ของ skill แต่ละตัว
+    promise: skill ที่มีสคริปต์หรือกติกาสำคัญมี test ใน tests/ ที่รันได้บนเครื่องโดยไม่แตะระบบจริง
+    code:
+      - skills/in-development/express-datadict/
+      - skills/in-development/express-jigsaw-erd/
+      - skills/in-development/express-testcase/
+      - scripts/docs-eval.py
+    scenarios:
+      - name: express-datadict รวม ERD ทั้ง project
+        description: d2-erd.sh รวมทุก table และ feature fragment แล้ว render ใน project ของผู้ใช้
+        critical: false
+        sources: ["skills/in-development/express-datadict/scripts/d2-erd.sh"]
+        tests: ["tests/express-datadict-d2.sh"]
+      - name: express-jigsaw-erd รวม fragment ใหม่โดยไม่ทำของเดิมหาย
+        description: Master import fragment ใหม่และยังมี fragment เดิม
+        critical: false
+        sources: ["skills/in-development/express-jigsaw-erd/scripts/d2-erd.sh"]
+        tests: ["tests/express-jigsaw-erd.sh"]
+      - name: express-testcase ออกแบบและ upload test case ตามกติกา
+        description: SKILL.md ยังมี tag, งบจำนวน case, traceability และขั้นตรวจไฟล์หลัง upload
+        critical: false
+        sources: ["skills/in-development/express-testcase/SKILL.md"]
+        tests: ["tests/express-testcase-design.sh", "tests/express-testcase-upload.sh"]
+      - name: docs-eval ให้คะแนนคำตอบได้ถูก
+        description: ตัวให้คะแนนและตัวโหลดคำถามของ docs-eval ทำงานตามที่ test กำหนด
+        critical: false
+        sources: ["scripts/docs-eval.py"]
+        tests: ["tests/test_docs_eval.py"]

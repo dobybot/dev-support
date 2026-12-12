@@ -3,7 +3,7 @@
     install-mcp.ps1 — ลงทะเบียน MCP server ของทีม dobybot ให้ Claude Code/Codex แบบ global (Windows)
     เทียบเท่า install-mcp.sh บน macOS/Linux
 
-    ตอนนี้มีตัวเดียว: artemis (ห่อ REST API /api/v1 ของ Artemis · 21 tool)
+    ตอนนี้มีตัวเดียว: artemis (ห่อ REST API /api/v1 ของ Artemis · 34 tool)
     bundle ถูก commit ไว้ที่ mcp\<name>\<name>-mcp.mjs — ไม่ต้องมี repo artemis หรือ build เอง
     ลงด้วย CLI ของ client → ใช้ได้ทุกโปรเจกต์ · `git pull` อัปเดต bundle ให้เอง
 
