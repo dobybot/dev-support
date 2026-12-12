@@ -4,10 +4,13 @@
 - โค้ดของ flow คือ path ในรายการ `code:` ของทุก capability ใน feature-map/*.yaml และ *.yml
   อ่านด้วย PyYAML (yaml.safe_load) แต่ละ path ต้องเป็นไฟล์หรือโฟลเดอร์ที่ git track อยู่
   โฟลเดอร์หมายถึงทุกไฟล์ข้างใน ห้ามมี glob, `.`, `..`, `//` หรือ / นำหน้า
-- ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องแก้ไฟล์ .md ใน docs/ (ไม่นับ docs/history/) หรือ .yaml/.yml ใน feature-map/
+- ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องเพิ่มหรือแก้ไฟล์ .md ที่ไม่ว่างใน docs/ (ไม่นับโฟลเดอร์ history)
+  หรือแก้ไฟล์ yaml ใน feature-map/ ที่มีอยู่แล้วบน base (การลบเอกสารหรือเพิ่ม feature map ใหม่ไม่นับ)
   หรือเนื้อ PR มีหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ที่ผ่านเกณฑ์ของ scripts/pr_reason.py
 - รายการไฟล์ที่เปลี่ยนมาจาก `git diff -z --no-renames` การย้ายไฟล์จึงนับทั้งชื่อเก่าและชื่อใหม่
 - เนื้อ PR อ่านจาก env PR_BODY เท่านั้น workflow ส่งผ่าน `env:` ไม่ต่อเข้า shell
+- workflow รันตัวตรวจฉบับของ base ด้วย `python -I` กับ checkout ของ PR (--root) PR จึงแก้ตัวตรวจที่ตัดสินตัวเองไม่ได้
+  และโหลดโมดูลข้างเคียงจากไฟล์ข้างตัวตรวจโดยตรง ไม่ผ่าน sys.path
 exit 0 ผ่าน, 1 ไม่ผ่าน, 2 อ่าน feature map หรือรายการไฟล์ไม่ได้ (ไม่ถือว่าผ่าน)
 """
 
@@ -15,13 +18,24 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
+import importlib.util
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import pr_reason  # noqa: E402
+
+
+def load_sibling(name: str):
+    """โหลด scripts/<name>.py ข้างไฟล์นี้ตรง ๆ ไม่ให้ไฟล์ชื่อซ้ำใน checkout ของ PR มาแทน"""
+    spec = importlib.util.spec_from_file_location(f"docs_gate_{name}", Path(__file__).resolve().with_name(f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+pr_reason = load_sibling("pr_reason")
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -60,10 +74,10 @@ def normalize(entry: object, where: str) -> str:
 def code_paths(root: Path, tracked: set[str]) -> list[str]:
     """path ของโค้ดจาก feature map โฟลเดอร์ลงท้ายด้วย / รูปแบบที่ไม่ตรงเป็น ConfigError พร้อมชื่อไฟล์"""
     try:
-        import yaml
+        strict_yaml = load_sibling("strict_yaml")
     except ImportError as error:
         raise ConfigError("ไม่มี PyYAML ติดตั้งด้วย scripts/requirements-docs-gate.txt") from error
-    files = sorted([*(root / FEATURE_MAP).glob("*.yaml"), *(root / FEATURE_MAP).glob("*.yml")])
+    files = strict_yaml.feature_map_files(root)
     if not files:
         raise ConfigError(f"{FEATURE_MAP}/: ไม่มีไฟล์ *.yaml หรือ *.yml")
     tracked_dirs = {str(parent) for path in tracked for parent in PurePosixPath(path).parents} - {"."}
@@ -71,8 +85,8 @@ def code_paths(root: Path, tracked: set[str]) -> list[str]:
     for path in files:
         name = f"{FEATURE_MAP}/{path.name}"
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+            data = strict_yaml.load(path)
+        except (OSError, UnicodeDecodeError, strict_yaml.YAMLError) as error:
             raise ConfigError(f"{name}: อ่าน YAML ไม่ได้ ({error})") from error
         capabilities = data.get("capabilities") if isinstance(data, dict) else None
         if not isinstance(capabilities, list) or not capabilities:
@@ -99,20 +113,26 @@ def is_code(path: str, paths: Sequence[str]) -> bool:
     return any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in paths)
 
 
-def is_doc(path: str) -> bool:
-    if path.startswith("docs/") and not path.startswith("docs/history/"):
-        return path.endswith(".md")
-    return path.startswith(f"{FEATURE_MAP}/") and path.count("/") == 1 and path.endswith((".yaml", ".yml"))
+def is_doc(root: Path, path: str, status: str) -> bool:
+    """เอกสารที่นับ: .md ใน docs/ ที่เพิ่มหรือแก้และไม่ว่าง หรือ yaml ใน feature-map/ ที่แก้ (มีอยู่แล้วบน base)"""
+    lower = path.lower()
+    if lower.startswith("docs/") and "/history/" not in f"/{lower}":
+        return status in ("A", "M") and lower.endswith(".md") and (root / path).is_file() and (root / path).stat().st_size > 0
+    return status == "M" and lower.startswith(f"{FEATURE_MAP}/") and path.count("/") == 1 and lower.endswith((".yaml", ".yml"))
 
 
-def changed_files(root: Path, args: argparse.Namespace) -> list[str]:
+def changed_files(root: Path, args: argparse.Namespace) -> list[tuple[str, str]]:
+    """(สถานะ, path) จาก git diff --name-status โหมด --files ถือว่าทุกไฟล์ถูกแก้ (M)"""
     if args.files:
         try:
             text = Path(args.files).read_text(encoding="utf-8")
         except OSError as error:
             raise ConfigError(f"{args.files}: อ่านรายการไฟล์ไม่ได้ ({error})") from error
-        return [line.strip() for line in text.splitlines() if line.strip()]
-    return split_z(git(root, "diff", "-z", "--name-only", "--no-renames", f"{args.base}...{args.head}"))
+        return [("M", line.strip()) for line in text.splitlines() if line.strip()]
+    fields = split_z(git(root, "diff", "-z", "--name-status", "--no-renames", f"{args.base}...{args.head}"))
+    if len(fields) % 2:
+        raise ConfigError("อ่านผลของ git diff --name-status ไม่ได้")
+    return [(fields[i][0], fields[i + 1]) for i in range(0, len(fields), 2)]
 
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
@@ -132,8 +152,8 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     except ConfigError as error:
         print(f"อ่านค่าตั้งไม่ได้: {error}")
         return 2
-    code = [path for path in changed if is_code(path, paths)]
-    docs = [path for path in changed if is_doc(path)]
+    code = [path for _, path in changed if is_code(path, paths)]
+    docs = [path for status, path in changed if is_doc(args.root, path, status)]
     if not code:
         print("ผ่าน: PR ไม่ได้แก้โค้ดที่ feature map ระบุ")
         return 0

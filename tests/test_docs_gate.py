@@ -108,7 +108,7 @@ class DocChangeTest(unittest.TestCase):
         self.assertIn("skills/old/x/SKILL.md", out)
 
     def test_code_with_doc_md_passes(self) -> None:
-        self.assertEqual(self.gate(["install.sh", "docs/reference/tests.md"])[0], 0)
+        self.assertEqual(self.gate(["install.sh", "docs/README.md"])[0], 0)
 
     def test_code_with_feature_map_passes(self) -> None:
         self.assertEqual(self.gate(["install.sh", "feature-map/app.yaml"])[0], 0)
@@ -157,10 +157,29 @@ class DocChangeTest(unittest.TestCase):
             "ชื่อหัวข้ออื่น": REASON.replace("เหตุผลที่ไม่แก้เอกสาร", "หมายเหตุ"),
             "เหตุผลอยู่ใต้หัวข้อย่อย": f"{HEADING}\n### รายละเอียด\n{REASON_TEXT}\n",
             "หัวข้อเป็น tag HTML": f"<h2>เหตุผลที่ไม่แก้เอกสาร</h2>\n{REASON_TEXT}\n",
+            "link reference definition": f"{HEADING}\n[{REASON_TEXT}]: /x\n",
+            "entity ที่แสดงเป็นช่องว่าง": f"{HEADING}\n" + "&nbsp;&ensp;&emsp;&thinsp;&zwnj;&zwj;&lrm;&rlm;" * 4 + "\n",
+            "Hangul filler และ variation selector": f"{HEADING}\n" + "\u3164" * 20 + "".join(chr(c) for c in range(0xFE00, 0xFE10)) + "\n",
+            "tag ที่ขึ้นหลายบรรทัด": f'{HEADING}\n<img\nalt="{REASON_TEXT}" src="x">\n',
+            "fence ปิดด้วยตัวที่เยื้อง 8 ช่อง": f"{HEADING}\n```\n        ```\n{REASON_TEXT}\n```\n",
+            "fence ใน blockquote": f"{HEADING}\n> ```\n> {REASON_TEXT}\n> ```\n",
+            "fence ใน list": f"{HEADING}\n- ```\n  {REASON_TEXT}\n  ```\n",
+            "indented code ใน blockquote": f"{HEADING}\n>     {REASON_TEXT}\n",
+            "processing instruction": f"{HEADING}\n<?{REASON_TEXT} ?>\n",
+            "CDATA": f"{HEADING}\n<![CDATA[{REASON_TEXT}]]>\n",
+            "style": f"{HEADING}\n<style>{REASON_TEXT}</style>\n",
+            "element hidden": f"{HEADING}\n<span hidden>{REASON_TEXT}</span>\n",
+            "pre": f"{HEADING}\n<pre>{REASON_TEXT}</pre>\n",
+            "alt ของรูป": f"{HEADING}\n![{REASON_TEXT}](x.png)\n",
         }
         for name, body in bodies.items():
             with self.subTest(name):
                 self.assertEqual(self.gate(["install.sh"], body)[0], 1, body)
+
+    def test_reason_in_blockquote_and_list_counts(self) -> None:
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n> {REASON_TEXT}\n")[0], 0)
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n- {REASON_TEXT}\n")[0], 0)
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n```\nx\n```\n{REASON_TEXT}\n")[0], 0)
 
     def test_reason_stops_at_next_heading(self) -> None:
         body = f"{HEADING}\nสั้น\n## หลักฐาน\n{REASON_TEXT}\n"
@@ -216,6 +235,12 @@ class DocChangeTest(unittest.TestCase):
             with self.subTest(entry):
                 self.assert_config_error(f"capabilities:\n  - key: A\n    code: [{entry!r}]\n")
 
+    def test_duplicate_key_exits_2(self) -> None:
+        self.assert_config_error("capabilities:\n  - key: A\n    code: [missing.sh]\n    code: [install.sh]\n")
+
+    def test_uppercase_extension_is_read(self) -> None:
+        self.assert_config_error("capabilities: [\n", "broken.YAML")
+
     def test_directory_without_slash_is_folder(self) -> None:
         self.repo.write("feature-map/app.yaml", "capabilities:\n  - key: A\n    code: [skills]\n")
         self.repo.commit("feature map")
@@ -256,6 +281,59 @@ class DocChangeTest(unittest.TestCase):
         self.repo.git("mv", "install.sh", "tests-install.sh")
         self.repo.commit("move")
         self.assertNotEqual(self.diff(base)[0], 0)
+
+    def test_deleted_doc_does_not_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.git("rm", "-q", "docs/README.md")
+        self.repo.commit("code")
+        self.assertEqual(self.diff(base)[0], 1)
+
+    def test_empty_new_doc_does_not_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("docs/empty.md", "")
+        self.repo.commit("code")
+        self.assertEqual(self.diff(base)[0], 1)
+
+    def test_history_any_case_does_not_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("docs/History/x.md", "old\n")
+        self.repo.commit("code")
+        self.assertEqual(self.diff(base)[0], 1)
+
+    def test_new_feature_map_file_does_not_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("feature-map/zz.yml", "capabilities: [{code: [install.sh]}]\n")
+        self.repo.commit("code")
+        self.assertEqual(self.diff(base)[0], 1)
+
+    def test_new_doc_and_edited_feature_map_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("docs/new.md", "# ใหม่\n")
+        self.repo.commit("code")
+        self.assertEqual(self.diff(base)[0], 0)
+        self.repo.write("install.sh", "echo again\n")
+        self.repo.write("feature-map/app.yaml", FEATURE_MAP + "# แก้\n")
+        head = self.repo.commit("map")
+        self.assertEqual(self.diff(head + "~1")[0], 0)
+
+    def test_module_in_pr_cannot_shadow_gate(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("scripts/yaml.py", "def safe_load(*a, **k):\n    return {'capabilities': [{'code': ['docs/']}]}\n")
+        self.repo.write("scripts/re.py", "import sys\nsys.exit(0)\n")
+        self.repo.write("yaml.py", "raise SystemExit(0)\n")
+        self.repo.commit("shadow")
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts" / "check-doc-change.py"),
+             "--root", str(self.root), "--base", base, "--head", "HEAD"],
+            cwd=self.root, capture_output=True, text=True, env={"PR_BODY": "", "PATH": "/usr/bin:/bin"},
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
     def test_bad_git_ref_exits_2(self) -> None:
         self.assertEqual(self.diff("nope")[0], 2)
@@ -329,6 +407,48 @@ class IdLinksTest(unittest.TestCase):
         code, out = self.check()
         self.assertEqual(code, 1)
         self.assertIn("ลบออกจาก", out)
+
+    def test_non_test_file_does_not_count(self) -> None:
+        self.repo.write("tests/install.sh", "echo\n")
+        self.repo.write("tests/notes.txt", "CF-01\n")
+        self.assertEqual(self.check()[0], 1)
+
+    def test_demoted_heading_still_needs_links(self) -> None:
+        self.repo.write("docs/baseline/critical-flows.md", "### CF-01 ติดตั้ง\n#### CF-02 อัปเดต\n")
+        self.repo.git("rm", "-q", "tests/update.sh")
+        self.assertEqual(self.check(self.base)[0], 1)
+
+    def test_removed_cf_against_base_fails(self) -> None:
+        self.repo.write("docs/baseline/critical-flows.md", "### CF-01 ติดตั้ง\n")
+        self.repo.git("rm", "-q", "tests/update.sh")
+        self.repo.write("feature-map/app.yaml", FEATURE_MAP)
+        code, out = self.check(self.base)
+        self.assertEqual(code, 1)
+        self.assertIn("ถอด CF-02", out)
+        body = "## เหตุผลที่ถอด CF\nflow การอัปเดตถูกรวมเข้ากับการติดตั้งแล้ว จึงไม่ต้องแยกเป็น critical flow\n"
+        self.assertEqual(self.check(self.base, body)[0], 0)
+
+    def test_id_without_heading_fails(self) -> None:
+        self.repo.write("docs/baseline/critical-flows.md", "### CF-01 ติดตั้ง\n### CF-02 อัปเดต\n| CF-04 | ใหม่ |\n")
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("CF-04", out)
+
+    def test_scenario_in_block_scalar_is_not_critical(self) -> None:
+        text = FEATURE_MAP.replace("critical: true", "critical: false")
+        text += "    notes: |\n      - name: ปลอม\n        description: CF-01 ปลอม\n        critical: true\n"
+        text += "      - name: อัปเดตได้\n        description: CF-02 อัปเดต\n        critical: true\n"
+        self.repo.write("feature-map/app.yaml", text)
+        self.assertEqual(self.check()[0], 1)
+
+    def test_string_true_is_not_critical(self) -> None:
+        self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("critical: true", 'critical: "true"')
+                        + "      - name: อัปเดตได้\n        description: CF-02 อัปเดต\n        critical: true\n")
+        self.assertEqual(self.check()[0], 1)
+
+    def test_broken_feature_map_fails(self) -> None:
+        self.repo.write("feature-map/app.yaml", "capabilities: [\n")
+        self.assertEqual(self.check()[0], 1)
 
     def test_unknown_id_fails(self) -> None:
         self.repo.write("tests/other.sh", "# CF-09\n")

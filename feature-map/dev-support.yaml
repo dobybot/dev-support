@@ -106,6 +106,7 @@ capabilities:
       - scripts/check-id-links.py
       - scripts/check-doc-change.py
       - scripts/pr_reason.py
+      - scripts/strict_yaml.py
       - scripts/requirements-docs-gate.txt
       - scripts/id-link-gaps.txt
     scenarios:
