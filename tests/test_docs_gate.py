@@ -424,15 +424,33 @@ class DocChangeTest(unittest.TestCase):
             "ผ่านเป็นไม่ผ่าน": guide.replace("| a | ผ่าน |", "| a | ไม่ผ่าน |"),
             "แทนคำด้วยคำที่มีอยู่แล้ว": guide.replace("ขั้น 2 ตั้งค่า", "ขั้น 2 ติดตั้ง"),
             "สลับบรรทัด": guide.replace("- ขั้น 1 ติดตั้ง\n- ขั้น 2 ตั้งค่า\n", "- ขั้น 2 ตั้งค่า\n- ขั้น 1 ติดตั้ง\n"),
+            "ตัดเป็นติด": guide + "\nแล้วตัด\n",
+            "ที่นี่เป็นทีนี": guide + "\nอยู่ที่นี่\n",
+            "❌ เป็น ✅": guide.replace("| a | ผ่าน |", "| a | ❌ |"),
+            "x > 5 เป็น x < 5": guide + "\nเงื่อนไข x > 5\n",
+            "--target เป็น -target ใน fence": guide + "\n```\ninstall.sh --target claude\n```\n",
+        }
+        follow_ups = {
+            "ตัดเป็นติด": ("แล้วตัด", "แล้วติด"),
+            "ที่นี่เป็นทีนี": ("ที่นี่", "ทีนี"),
+            "❌ เป็น ✅": ("❌", "✅"),
+            "x > 5 เป็น x < 5": ("x > 5", "x < 5"),
+            "--target เป็น -target ใน fence": ("--target", "-target"),
         }
         for name, text in cases.items():
             with self.subTest(name):
+                start = self.repo.git("rev-parse", "HEAD")
+                if name in follow_ups:
+                    self.repo.write("docs/guide.md", text)
+                    self.repo.commit(f"ก่อน {name}")
+                    old, new = follow_ups[name]
+                    text = text.replace(old, new)
                 base = self.repo.git("rev-parse", "HEAD")
                 self.repo.write("install.sh", f"echo {name}\n")
                 self.repo.write("docs/guide.md", text)
                 self.repo.commit(name)
                 self.assertEqual(self.diff(base)[0], 0)
-                self.repo.git("reset", "-q", "--hard", base)
+                self.repo.git("reset", "-q", "--hard", start)
 
     def test_doc_read_from_pr_head_not_merge_commit(self) -> None:
         self.repo.write("docs/guide.md", "# คู่มือ\n\nเนื้อเดิม\n")

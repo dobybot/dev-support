@@ -116,11 +116,17 @@ def section(body: str, heading: str) -> str | None:
     return None if found is None else "\n".join(found)
 
 
-WORD = re.compile(r"\w+")
+def visible_chars(text: str) -> list[str]:
+    """ตัวอักษรที่เห็นตามลำดับ ไม่รวมช่องว่าง ตัวควบคุมที่มองไม่เห็น (หมวด Cf) และตัวที่แสดงเป็นช่องว่าง
+    เก็บสระ วรรณยุกต์ และสัญลักษณ์ไว้ การแก้ ตัด เป็น ติด หรือ ❌ เป็น ✅ จึงนับเป็นการแก้"""
+    return [
+        char for char in text
+        if not char.isspace() and unicodedata.category(char) != "Cf" and ord(char) not in BLANK_LOOKING
+    ]
 
 
 def doc_words(text: str) -> list[str]:
-    """ลำดับของคำที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
+    """ลำดับของตัวอักษรที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
     นับข้อความ, inline code และ code block เพราะการแก้ path หรือคำสั่งในเอกสารเป็นการแก้เอกสารจริง
     ลำดับเดิมแต่ช่องว่าง การตัดบรรทัด comment หรือตัวที่มองไม่เห็นต่างกันได้ลำดับเดียวกัน"""
     if text.startswith("---\n"):
@@ -129,11 +135,11 @@ def doc_words(text: str) -> list[str]:
     words: list[str] = []
     for token in PARSER.parse(text):
         if token.type in ("fence", "code_block"):
-            words += WORD.findall(token.content)
+            words += visible_chars(token.content)
         elif token.type == "inline":
             for child in token.children or []:
                 if child.type in ("text", "code_inline"):
-                    words += WORD.findall(child.content)
+                    words += visible_chars(child.content)
     return words
 
 
