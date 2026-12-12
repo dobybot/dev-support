@@ -188,6 +188,10 @@ def check(root: Path, base: str | None = None, body: str = "") -> tuple[str, lis
     for path in tracked_files(root):
         is_test = TEST_FILE.match(path) is not None and path not in CHECKER_TESTS
         is_monitor = path.startswith(MONITOR_DIR)
+        if (root / path).is_symlink():
+            if is_test or is_monitor:
+                errors.append(f"{path}: เป็น symlink ไม่นับเป็น test หรือ monitor")
+            continue
         if not (is_test or is_monitor):
             continue
         refs = set(ANY_ID.findall(read_text(root / path)))

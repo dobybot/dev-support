@@ -137,16 +137,30 @@ def is_code(path: str, paths: Sequence[str]) -> bool:
     return any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in paths)
 
 
-def added_lines(root: Path, base: str, head: str, path: str) -> list[str]:
-    diff = git(root, "diff", "-U0", "-w", "--ignore-blank-lines", f"{base}...{head}", "--", path).decode("utf-8", "replace")
-    return [line[1:] for line in diff.split("\n") if line.startswith("+") and not line.startswith("+++") and line[1:].strip()]
+def leaves(data: object, path: tuple = ()) -> set[tuple]:
+    """ค่าปลายของ YAML พร้อม key ที่พาไปถึง (ไม่รวมลำดับใน list) การเรียงใหม่หรือลบอย่างเดียวจึงไม่นับ"""
+    if isinstance(data, dict):
+        return set().union(*(leaves(value, path + (str(key),)) for key, value in data.items())) if data else set()
+    if isinstance(data, list):
+        return set().union(*(leaves(item, path) for item in data)) if data else set()
+    return {(path, str(data))}
 
 
-def without_frontmatter(text: str) -> str:
-    if text.startswith("---\n"):
-        end = text.find("\n---", 4)
-        return text[end + 4:] if end != -1 else ""
-    return text
+def base_text(root: Path, base: str, path: str) -> str | None:
+    """เนื้อของไฟล์บน merge-base ของ base กับ head None เมื่อไม่มีไฟล์"""
+    result = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True)
+    return result.stdout.decode("utf-8") if result.returncode == 0 else None
+
+
+def base_doc_words(root: Path, base: str) -> set[str]:
+    words: set[str] = set()
+    for path in split_z(git(root, "ls-tree", "-r", "-z", "--name-only", base, "docs/")):
+        if path.endswith(".md"):
+            try:
+                words |= pr_reason.doc_words(base_text(root, base, path) or "")
+            except UnicodeDecodeError:
+                continue
+    return words
 
 
 def is_doc(root: Path, path: str, status: str, args: argparse.Namespace) -> bool:
@@ -158,12 +172,26 @@ def is_doc(root: Path, path: str, status: str, args: argparse.Namespace) -> bool
         return False
     if args.files:
         return target.stat().st_size > 0
-    if is_md and status == "A":
-        return bool(without_frontmatter(target.read_text(encoding="utf-8", errors="replace")).strip())
-    if status != "M":
+    if status not in ("A", "M") or (is_map and status != "M"):
         return False
-    lines = added_lines(root, args.base, args.head, path)
-    return any(not line.strip().startswith("#") for line in lines) if is_map else bool(lines)
+    try:
+        head = target.read_text(encoding="utf-8")
+        before = base_text(root, args.merge_base, path)
+    except UnicodeDecodeError:
+        return False
+    if "\0" in head:
+        return False
+    if is_map:
+        strict_yaml = load_sibling("strict_yaml")
+        try:
+            loader = strict_yaml.DuplicateKeyLoader
+            new = leaves(strict_yaml.yaml.load(head, Loader=loader))  # noqa: S506
+            old = leaves(strict_yaml.yaml.load(before or "", Loader=loader))  # noqa: S506
+            return bool(new - old)
+        except strict_yaml.YAMLError:
+            return False
+    seen = pr_reason.doc_words(before) if before is not None else args.base_words()
+    return bool(pr_reason.doc_words(head) - seen)
 
 
 def changed_files(root: Path, args: argparse.Namespace) -> list[tuple[str, str]]:
@@ -195,6 +223,9 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         paths = code_paths(args.root, tracked)
         if args.base:
             paths += base_code_paths(args.root, args.base)
+            args.merge_base = git(args.root, "merge-base", args.base, args.head).decode().strip()
+            cache: dict[str, set[str]] = {}
+            args.base_words = lambda: cache.setdefault("w", base_doc_words(args.root, args.merge_base))
         changed = changed_files(args.root, args)
     except ConfigError as error:
         print(f"อ่านค่าตั้งไม่ได้: {error}")

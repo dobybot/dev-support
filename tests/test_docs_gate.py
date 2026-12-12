@@ -180,6 +180,11 @@ class DocChangeTest(unittest.TestCase):
             "alt ที่มีวงเล็บซ้อน": f"{HEADING}\n![a[{REASON_TEXT}]b](x.png)\n",
             "> ใน attribute": f'{HEADING}\n<a title="x>{REASON_TEXT}">y</a>\n',
             "hidden ซ้อน": f"{HEADING}\n<div hidden><div></div>{REASON_TEXT}</div>\n",
+            "สูตรคณิต phantom": f"{HEADING}\n$\\phantom{{{REASON_TEXT}}}$\n",
+            "สูตรคณิตสองดอลลาร์": f"{HEADING}\n$$\\color{{white}}{{{REASON_TEXT}}}$$\n",
+            "emoji shortcode": f"{HEADING}\n" + " ".join(f":{n}:" for n in ("smile", "heart", "rocket", "wrench", "bug", "fire", "tada", "zap")) + "\n",
+            "ข้อความขีดฆ่า": f"{HEADING}\n~~{REASON_TEXT}~~\n",
+            "HTML block ที่ซ่อน": f"{HEADING}\n<div hidden>\n\n{REASON_TEXT}\n\n</div>\n",
         }
         for name, body in bodies.items():
             with self.subTest(name):
@@ -189,6 +194,11 @@ class DocChangeTest(unittest.TestCase):
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n> {REASON_TEXT}\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n- {REASON_TEXT}\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n```\nx\n```\n{REASON_TEXT}\n")[0], 0)
+
+    def test_harmless_inline_html_counts(self) -> None:
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\nแก้คำผิด<br>{REASON_TEXT}\n")[0], 0)
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n<b>{REASON_TEXT}</b>\n")[0], 0)
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n[ ] {REASON_TEXT}\n")[0], 0)
 
     def test_list_continuation_counts(self) -> None:
         body = f"{HEADING}\n1. แก้ comment\n\n    {REASON_TEXT}\n"
@@ -377,6 +387,34 @@ class DocChangeTest(unittest.TestCase):
                 self.assertEqual(self.diff(base)[0], 1)
                 self.repo.git("reset", "-q", "--hard", base)
 
+    def test_doc_edits_without_new_words_do_not_count(self) -> None:
+        self.repo.write("docs/guide.md", "---\nstatus: reference\n---\n# คู่มือ\n\nบรรทัดแรก\nบรรทัดสอง ยาว ยาว\n")
+        self.repo.commit("guide")
+        cases = {
+            "ZWSP": lambda: self.repo.write("docs/guide.md", self.read("docs/guide.md") + "\u200b\n"),
+            "comment": lambda: self.repo.write("docs/guide.md", self.read("docs/guide.md") + "<!-- x -->\n"),
+            "สลับบรรทัด": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\n---\n# คู่มือ\n\nบรรทัดสอง ยาว ยาว\nบรรทัดแรก\n"),
+            "ตัดบรรทัดใหม่": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\n---\n# คู่มือ\n\nบรรทัดแรก\nบรรทัดสอง\nยาว ยาว\n"),
+            "แก้ frontmatter": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\nnote: x\n---\n# คู่มือ\n\nบรรทัดแรก\nบรรทัดสอง ยาว ยาว\n"),
+            "คัดลอก": lambda: self.repo.write("docs/copy.md", self.read("docs/guide.md")),
+            "ย้าย": lambda: self.repo.git("mv", "docs/guide.md", "docs/moved.md"),
+            "binary": lambda: self.repo.write("docs/b.md", "ใหม่\0คำ\n"),
+            "inline comment ใน feature map": lambda: self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("- skills/", "- skills/  # c")),
+            "เปลี่ยน quote ใน feature map": lambda: self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("- skills/", "- 'skills/'")),
+            "เรียง code ใหม่": lambda: self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("      - install.sh # หมายเหตุท้ายบรรทัด\n      # comment กลางรายการ\n      - skills/\n", "      - skills/\n      - install.sh\n")),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.write("install.sh", f"echo {name}\n")
+                change()
+                self.repo.commit(name)
+                self.assertEqual(self.diff(base)[0], 1)
+                self.repo.git("reset", "-q", "--hard", base)
+
+    def read(self, path: str) -> str:
+        return (self.root / path).read_text(encoding="utf-8")
+
     def test_symlink_doc_does_not_count(self) -> None:
         base = self.repo.git("rev-parse", "HEAD")
         self.repo.write("install.sh", "echo hi\n")
@@ -478,6 +516,11 @@ class IdLinksTest(unittest.TestCase):
                 code, out = self.check(self.base)
                 self.assertEqual(code, 1)
                 self.assertIn("CF-02", out)
+
+    def test_symlinked_test_does_not_count(self) -> None:
+        self.repo.write("tests/install.sh", "echo\n")
+        (self.root / "tests" / "test_all.py").symlink_to("../docs/baseline/critical-flows.md")
+        self.assertEqual(self.check()[0], 1)
 
     def test_untested_python_file_does_not_count(self) -> None:
         self.repo.write("tests/install.sh", "echo\n")

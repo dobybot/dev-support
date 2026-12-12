@@ -4,7 +4,9 @@
 - หัวข้อต้องเป็น heading ระดับบนสุด (ATX หรือ setext) ที่ระดับและชื่อตรง เนื้อหยุดที่ heading ถัดไปทุกระดับ
 - ไม่นับ code block, fence, HTML block, inline code, รูป (รวม alt), link reference definition และปลายทางของ link
 - paragraph ที่มี HTML inline ไม่นับทั้ง paragraph เพราะ tag อาจซ่อนข้อความ (เช่น hidden หรือ style)
-- ไม่นับ paragraph ที่ขึ้นต้นด้วย checkbox ที่ไม่ติ๊ก `[ ]` และตัด URL ออกจากข้อความ
+  ยกเว้น tag จัดรูปแบบที่ไม่มี attribute เช่น <br>, <b>, <em> และไม่นับ paragraph ที่อยู่ใน HTML block ที่ยังไม่ปิด
+- ไม่นับ list item ที่ขึ้นต้นด้วย checkbox ที่ไม่ติ๊ก `[ ]`, ข้อความที่ขีดฆ่า, สูตรคณิต `$...$` และ emoji shortcode
+  และตัด URL ออกจากข้อความ
 - นับเฉพาะตัวอักษรหมวด L และ N ของ Unicode หมวด M (สระและวรรณยุกต์ไทย) นับเมื่อตามหลังตัวที่นับแล้ว
   ไม่นับตัวที่แสดงเป็นช่องว่าง เช่น Hangul filler และ variation selector
 ตัดเนื้อ PR ที่ยาวเกิน MAX_BODY ตัวอักษรก่อนแปลง
@@ -26,6 +28,10 @@ MAX_BODY = 70_000
 
 URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.)\S+", re.I)
 UNCHECKED = re.compile(r"^\[ \](?:\s|$)")
+SAFE_TAG = re.compile(r"^</?(?:br|b|i|em|strong|sub|sup|kbd|u|mark|small|ins)\s*/?>$", re.I)
+OPEN_TAG = re.compile(r"<([A-Za-z][\w-]*)\b[^>]*>")
+MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$", re.S)
+EMOJI = re.compile(r":[a-z0-9_+-]+:", re.I)
 BLANK_LOOKING = {0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
 PARSER = MarkdownIt("commonmark").enable(["table", "strikethrough"])
 
@@ -40,20 +46,36 @@ def headings(text: str) -> list[tuple[int, str]]:
     ]
 
 
-def visible_inline(token) -> str:
-    """ข้อความที่เห็นของ inline token หนึ่งตัว "" เมื่อมี HTML inline หรือเป็น checkbox ที่ไม่ติ๊ก"""
+def visible_inline(token, in_list_item: bool) -> str:
+    """ข้อความที่เห็นของ inline token หนึ่งตัว "" เมื่อมี HTML ที่อาจซ่อนข้อความหรือเป็น checkbox ที่ไม่ติ๊ก"""
     children = token.children or []
-    if any(child.type == "html_inline" for child in children):
+    if any(child.type == "html_inline" and not SAFE_TAG.match(child.content.strip()) for child in children):
         return ""
-    if UNCHECKED.match(token.content):
+    if in_list_item and UNCHECKED.match(token.content):
         return ""
     parts: list[str] = []
+    struck = 0
     for child in children:
-        if child.type == "text":
+        if child.type == "s_open":
+            struck += 1
+        elif child.type == "s_close":
+            struck -= 1
+        elif struck:
+            continue
+        elif child.type == "text":
             parts.append(child.content)
         elif child.type in ("softbreak", "hardbreak"):
             parts.append("\n")
-    return URL.sub(" ", "".join(parts))
+    return URL.sub(" ", EMOJI.sub(" ", MATH.sub(" ", "".join(parts))))
+
+
+def unclosed_tag(html_block: str) -> str | None:
+    """ชื่อ element ตัวแรกใน HTML block ที่เปิดแต่ไม่ปิดใน block เดียวกัน"""
+    for match in OPEN_TAG.finditer(html_block):
+        name = match[1].lower()
+        if not SAFE_TAG.match(match[0]) and f"</{name}" not in html_block.lower()[match.end():]:
+            return name
+    return None
 
 
 def section(body: str, heading: str) -> str | None:
@@ -62,9 +84,19 @@ def section(body: str, heading: str) -> str | None:
     tag = f"h{len(level)}"
     tokens = PARSER.parse(body[:MAX_BODY])
     found: list[str] | None = None
+    open_html: str | None = None
+    list_depth = 0
     index = 0
     while index < len(tokens):
         token = tokens[index]
+        if open_html is not None:
+            if token.type == "html_block" and f"</{open_html}" in token.content.lower():
+                open_html = None
+            index += 1
+            continue
+        if token.type == "html_block":
+            open_html = unclosed_tag(token.content)
+        list_depth += {"list_item_open": 1, "list_item_close": -1}.get(token.type, 0)
         if token.type == "heading_open" and token.level == 0:
             if found is not None:
                 break
@@ -73,9 +105,29 @@ def section(body: str, heading: str) -> str | None:
             index += 3
             continue
         if found is not None and token.type == "inline":
-            found.append(visible_inline(token))
+            found.append(visible_inline(token, list_depth > 0))
         index += 1
     return None if found is None else "\n".join(found)
+
+
+WORD = re.compile(r"\w+")
+
+
+def doc_words(text: str) -> set[str]:
+    """คำที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
+    นับข้อความ, inline code และ code block เพราะการแก้ path หรือคำสั่งในเอกสารเป็นการแก้เอกสารจริง"""
+    if text.startswith("---\n"):
+        end = text.find("\n---", 4)
+        text = text[end + 4:] if end != -1 else ""
+    words: set[str] = set()
+    for token in PARSER.parse(text[:MAX_BODY * 10]):
+        if token.type in ("fence", "code_block"):
+            words |= set(WORD.findall(token.content))
+        elif token.type == "inline":
+            for child in token.children or []:
+                if child.type in ("text", "code_inline"):
+                    words |= set(WORD.findall(child.content))
+    return words
 
 
 @dataclass
