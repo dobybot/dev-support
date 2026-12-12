@@ -1,8 +1,10 @@
 """usage: PR_BODY=... python3 scripts/check-id-links.py [--root PATH] [--base SHA]
 
 ตรวจว่า critical flow (CF-xx) และ SLO (SLO-xx) ทุกตัวใน docs/baseline/critical-flows.md ผูกกับของที่คุมมันจริง
-- ID ถูกนิยามด้วยหัวข้อ `## CF-xx ชื่อ` ระดับ 2 ถึง 6 ID ที่เขียนในเอกสารนี้แต่ไม่มีหัวข้อของตัวเองไม่ผ่าน
-- CF-xx มี test ใน tests/ (ไฟล์ .sh, .ps1 หรือ .py ไม่นับ tests/fixtures/) อย่างน้อยหนึ่งไฟล์ที่เขียน ID นั้นไว้
+- ID ถูกนิยามด้วยหัวข้อ `## CF-xx ชื่อ` ระดับ 2 ถึง 6 ที่ render จริง (อ่านด้วย markdown-it-py หัวข้อใน comment
+  หรือ code ไม่นับ) ID ที่เขียนในเอกสารนี้แต่ไม่มีหัวข้อของตัวเองไม่ผ่าน
+- CF-xx มี test ในชั้นบนสุดของ tests/ (test_*.py, *.sh หรือ *.ps1) อย่างน้อยหนึ่งไฟล์ที่เขียน ID นั้นไว้
+  ตัวตรวจดูแค่ว่าไฟล์เขียน ID ไว้ ไม่ได้ดูว่า test ทดสอบ flow นั้นจริง ส่วนนั้นต้องอาศัยคน review
   และมี scenario ใน feature-map/*.yaml หรือ *.yml ที่ `critical: true` (boolean) และ description ขึ้นต้นด้วย ID นั้น
   อ่าน feature map ด้วย PyYAML แบบปฏิเสธ key ซ้ำ อ่านไม่ได้ถือว่าไม่ผ่าน
 - SLO-xx มี monitor ใน monitoring/ ที่เขียน ID นั้นไว้
@@ -44,12 +46,11 @@ SCOPE_DOC = "docs/baseline/critical-flows.md"
 GAPS_FILE = "scripts/id-link-gaps.txt"
 FEATURE_MAP = "feature-map"
 TEST_DIR = "tests/"
-TEST_SUFFIXES = (".sh", ".ps1", ".py")
 MONITOR_DIR = "monitoring/"
-# fixture ของ test ตัวตรวจ (เช่นเนื้อ PR จริง) และ test ของตัวตรวจเองมี ID ที่ไม่ใช่ test ของ flow
-FIXTURES = "tests/fixtures/"
+# test ของตัวตรวจเองมี ID ปลอมใน fixture
 CHECKER_TESTS = ("tests/test_docs_gate.py",)
-HEADING = re.compile(r"^ {0,3}#{2,6}[ \t]+((?:CF|SLO)-\d{2})[ \t]+(.+?)[ \t]*$", re.MULTILINE)
+HEADING_TITLE = re.compile(r"^((?:CF|SLO)-\d{2})\s+(.+)$")
+TEST_FILE = re.compile(r"^tests/(?:test_[^/]+\.py|[^/]+\.sh|[^/]+\.ps1)$")
 ANY_ID = re.compile(r"(?<![\w-])((?:CF|SLO)-\d{2})(?![\w-])")
 LEADING_ID = re.compile(r"^((?:CF|SLO)-\d{2})(?![\w-])")
 GAP_REASON_HEADING = "## เหตุผลที่เพิ่มช่องว่างของ CF"
@@ -90,7 +91,10 @@ def git_show(root: Path, base: str, path: str) -> str | None:
 def defined_ids(text: str) -> tuple[dict[str, Links], list[str]]:
     ids: dict[str, Links] = {}
     errors: list[str] = []
-    for match in HEADING.finditer(text):
+    for level, title in pr_reason.headings(text):
+        match = HEADING_TITLE.match(title)
+        if level < 2 or not match:
+            continue
         if match[1] in ids:
             errors.append(f"{SCOPE_DOC}: หัวข้อ {match[1]} ซ้ำ")
         ids[match[1]] = Links(match[2])
@@ -152,7 +156,7 @@ def missing_links(target: str, links: Links) -> list[str]:
         return [] if links.monitors else [f"ไม่มี monitor ใน {MONITOR_DIR} ที่เขียน ID นี้"]
     missing = []
     if not links.tests:
-        missing.append(f"ไม่มี test ({', '.join(TEST_SUFFIXES)}) ใน {TEST_DIR} ที่เขียน ID นี้")
+        missing.append(f"ไม่มี test (test_*.py, *.sh, *.ps1) ในชั้นบนสุดของ {TEST_DIR} ที่เขียน ID นี้")
     if not links.scenarios:
         missing.append(f"ไม่มี scenario ใน {FEATURE_MAP}/ ที่ critical: true และ description ขึ้นต้นด้วย ID นี้")
     return missing
@@ -182,12 +186,7 @@ def check(root: Path, base: str | None = None, body: str = "") -> tuple[str, lis
     if not ids:
         errors.append(f"{SCOPE_DOC}: ไม่พบหัวข้อ ## CF-xx")
     for path in tracked_files(root):
-        is_test = (
-            path.startswith(TEST_DIR)
-            and path.endswith(TEST_SUFFIXES)
-            and not path.startswith(FIXTURES)
-            and path not in CHECKER_TESTS
-        )
+        is_test = TEST_FILE.match(path) is not None and path not in CHECKER_TESTS
         is_monitor = path.startswith(MONITOR_DIR)
         if not (is_test or is_monitor):
             continue

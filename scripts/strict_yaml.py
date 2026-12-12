@@ -31,9 +31,11 @@ YAMLError = yaml.YAMLError
 
 
 def load(path: Path) -> object:
+    if path.is_symlink():
+        raise yaml.YAMLError(f"{path.name} เป็น symlink feature map ต้องเป็นไฟล์จริง")
     return yaml.load(path.read_text(encoding="utf-8"), Loader=DuplicateKeyLoader)  # noqa: S506
 
 
 def feature_map_files(root: Path) -> list[Path]:
     folder = root / "feature-map"
-    return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in (".yaml", ".yml")) if folder.is_dir() else []
+    return sorted(p for p in folder.iterdir() if (p.is_file() or p.is_symlink()) and p.suffix.lower() in (".yaml", ".yml")) if folder.is_dir() else []

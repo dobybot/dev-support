@@ -13,7 +13,7 @@
 #   tests/install-mcp-target-selection.sh ล้มด้วย exit 126 เพราะ install-mcp.sh ถูก commit เป็นโหมด 100644
 #     ตั้งแต่ 0607c2b ใส่กลับเมื่อแก้โหมดไฟล์แล้ว
 #   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
-# ติดตั้งแค่ PyYAML ที่ตรึงเวอร์ชันและ hash ตามรายการของ base ใน venv ไม่ใช้ secret
+# ติดตั้ง PyYAML, markdown-it-py และ mdurl ที่ตรึงเวอร์ชันและ hash ตามรายการของ base ใน venv ไม่ใช้ secret
 name: docs-gate
 
 on:
@@ -52,7 +52,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
-      - name: เลือกตัวตรวจและติดตั้ง PyYAML ที่ตรึง hash
+      - name: เลือกตัวตรวจและติดตั้ง dependency ที่ตรึง hash
         run: |
           set -euo pipefail
           gate="$GITHUB_WORKSPACE/base/scripts"

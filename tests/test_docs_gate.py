@@ -171,6 +171,15 @@ class DocChangeTest(unittest.TestCase):
             "element hidden": f"{HEADING}\n<span hidden>{REASON_TEXT}</span>\n",
             "pre": f"{HEADING}\n<pre>{REASON_TEXT}</pre>\n",
             "alt ของรูป": f"{HEADING}\n![{REASON_TEXT}](x.png)\n",
+            "link definition หลายบรรทัด": f'{HEADING}\n[a]: http://x\n  "{REASON_TEXT}"\n',
+            "link definition ปลายทางบรรทัดถัดไป": f'{HEADING}\n[a]:\n  http://x "{REASON_TEXT}"\n',
+            "setext ปิดหัวข้อ": f"{HEADING}\n\nสรุป\n---\n\n{REASON_TEXT}\n",
+            "fence ปิดด้วยบรรทัดใน container": f"{HEADING}\n```\nx\n> ```\n{REASON_TEXT}\n```\n",
+            "fence ปิดด้วยบรรทัดใน list": f"{HEADING}\n```\nx\n- ```\n{REASON_TEXT}\n```\n",
+            "รูปแบบ reference": f"{HEADING}\n![{REASON_TEXT}][r]\n\n[r]: x.png\n",
+            "alt ที่มีวงเล็บซ้อน": f"{HEADING}\n![a[{REASON_TEXT}]b](x.png)\n",
+            "> ใน attribute": f'{HEADING}\n<a title="x>{REASON_TEXT}">y</a>\n',
+            "hidden ซ้อน": f"{HEADING}\n<div hidden><div></div>{REASON_TEXT}</div>\n",
         }
         for name, body in bodies.items():
             with self.subTest(name):
@@ -180,6 +189,16 @@ class DocChangeTest(unittest.TestCase):
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n> {REASON_TEXT}\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n- {REASON_TEXT}\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n```\nx\n```\n{REASON_TEXT}\n")[0], 0)
+
+    def test_list_continuation_counts(self) -> None:
+        body = f"{HEADING}\n1. แก้ comment\n\n    {REASON_TEXT}\n"
+        self.assertEqual(self.gate(["install.sh"], body)[0], 0)
+
+    def test_long_body_is_fast(self) -> None:
+        import time
+        start = time.monotonic()
+        self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n" + "<a hidden " * 6500)[0], 1)
+        self.assertLess(time.monotonic() - start, 10)
 
     def test_reason_stops_at_next_heading(self) -> None:
         body = f"{HEADING}\nสั้น\n## หลักฐาน\n{REASON_TEXT}\n"
@@ -317,9 +336,53 @@ class DocChangeTest(unittest.TestCase):
         self.repo.commit("code")
         self.assertEqual(self.diff(base)[0], 0)
         self.repo.write("install.sh", "echo again\n")
-        self.repo.write("feature-map/app.yaml", FEATURE_MAP + "# แก้\n")
+        self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("name: ติดตั้ง\n", "name: ติดตั้ง skill\n"))
         head = self.repo.commit("map")
         self.assertEqual(self.diff(head + "~1")[0], 0)
+
+    def test_feature_map_symlink_swap_fails(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write(".fm.yaml", "capabilities:\n  - key: A\n    code: [skills/]\n")
+        (self.root / "feature-map" / "app.yaml").unlink()
+        (self.root / "feature-map" / "app.yaml").symlink_to("../.fm.yaml")
+        self.repo.commit("swap")
+        self.assertNotEqual(self.diff(base)[0], 0)
+
+    def test_dropping_path_from_feature_map_still_gates(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        self.repo.write("feature-map/app.yaml", FEATURE_MAP.replace("      - install.sh # หมายเหตุท้ายบรรทัด\n", ""))
+        self.repo.commit("drop")
+        code, out = self.diff(base)
+        self.assertIn("install.sh", out)
+        self.assertEqual(code, 1)  # ลบบรรทัดอย่างเดียวไม่นับเป็นการแก้เอกสาร ต้องให้เหตุผล
+        self.assertEqual(self.diff(base, REASON)[0], 0)
+
+    def test_weak_doc_changes_do_not_count(self) -> None:
+        cases = {
+            "comment ใน feature map": lambda: self.repo.write("feature-map/app.yaml", FEATURE_MAP + "# แก้\n"),
+            "บรรทัดว่างในเอกสาร": lambda: self.repo.write("docs/README.md", "# docs\n\n\n"),
+            "เปลี่ยนแค่ช่องว่าง": lambda: self.repo.write("docs/README.md", "#   docs\n"),
+            "เอกสารใหม่มีแค่ frontmatter": lambda: self.repo.write("docs/reference/x.md", "---\nstatus: reference\n---\n"),
+            "นามสกุล .MD": lambda: self.repo.write("docs/reference/x.MD", "# ใหม่\n"),
+            "mode อย่างเดียว": lambda: (self.root / "docs" / "README.md").chmod(0o755),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.write("install.sh", f"echo {name}\n")
+                change()
+                self.repo.commit(name)
+                self.assertEqual(self.diff(base)[0], 1)
+                self.repo.git("reset", "-q", "--hard", base)
+
+    def test_symlink_doc_does_not_count(self) -> None:
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.write("install.sh", "echo hi\n")
+        (self.root / "docs" / "link.md").symlink_to("../install.sh")
+        self.repo.commit("link")
+        self.assertEqual(self.diff(base)[0], 1)
 
     def test_module_in_pr_cannot_shadow_gate(self) -> None:
         base = self.repo.git("rev-parse", "HEAD")
@@ -407,6 +470,20 @@ class IdLinksTest(unittest.TestCase):
         code, out = self.check()
         self.assertEqual(code, 1)
         self.assertIn("ลบออกจาก", out)
+
+    def test_cf_heading_in_comment_or_fence_is_not_defined(self) -> None:
+        for text in ("### CF-01 ติดตั้ง\n<!--\n### CF-02 อัปเดต\n-->\n", "### CF-01 ติดตั้ง\n```\n### CF-02 อัปเดต\n```\n"):
+            with self.subTest(text):
+                self.repo.write("docs/baseline/critical-flows.md", text)
+                code, out = self.check(self.base)
+                self.assertEqual(code, 1)
+                self.assertIn("CF-02", out)
+
+    def test_untested_python_file_does_not_count(self) -> None:
+        self.repo.write("tests/install.sh", "echo\n")
+        self.repo.write("tests/fake.py", "# CF-01\n")
+        self.repo.write("tests/sub/test_x.py", "# CF-01\n")
+        self.assertEqual(self.check()[0], 1)
 
     def test_non_test_file_does_not_count(self) -> None:
         self.repo.write("tests/install.sh", "echo\n")

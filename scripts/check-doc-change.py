@@ -4,8 +4,12 @@
 - โค้ดของ flow คือ path ในรายการ `code:` ของทุก capability ใน feature-map/*.yaml และ *.yml
   อ่านด้วย PyYAML (yaml.safe_load) แต่ละ path ต้องเป็นไฟล์หรือโฟลเดอร์ที่ git track อยู่
   โฟลเดอร์หมายถึงทุกไฟล์ข้างใน ห้ามมี glob, `.`, `..`, `//` หรือ / นำหน้า
-- ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องเพิ่มหรือแก้ไฟล์ .md ที่ไม่ว่างใน docs/ (ไม่นับโฟลเดอร์ history)
-  หรือแก้ไฟล์ yaml ใน feature-map/ ที่มีอยู่แล้วบน base (การลบเอกสารหรือเพิ่ม feature map ใหม่ไม่นับ)
+  โหมด --base รวมรายการ `code:` ของ feature map บน base ด้วย PR จึงถอด path ออกจากรายการเพื่อหลบ gate ไม่ได้
+  feature map ที่เป็น symlink หรือมี key ซ้ำอ่านไม่ได้
+- ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องมีเอกสารที่เปลี่ยนจริงอย่างน้อยหนึ่งไฟล์ คือ
+  ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) ที่เพิ่มหรือแก้และมีบรรทัดใหม่ที่ไม่ว่าง (ไฟล์ใหม่ต้องมีเนื้อนอก frontmatter)
+  หรือไฟล์ yaml ใน feature-map/ ที่มีอยู่บน base และมีบรรทัดใหม่ที่ไม่ใช่ comment
+  การลบ, การเปลี่ยนแค่ mode หรือช่องว่าง, symlink และ feature map ไฟล์ใหม่ไม่นับ
   หรือเนื้อ PR มีหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ที่ผ่านเกณฑ์ของ scripts/pr_reason.py
 - รายการไฟล์ที่เปลี่ยนมาจาก `git diff -z --no-renames` การย้ายไฟล์จึงนับทั้งชื่อเก่าและชื่อใหม่
 - เนื้อ PR อ่านจาก env PR_BODY เท่านั้น workflow ส่งผ่าน `env:` ไม่ต่อเข้า shell
@@ -109,16 +113,57 @@ def code_paths(root: Path, tracked: set[str]) -> list[str]:
     return paths
 
 
+def base_code_paths(root: Path, base: str) -> list[str]:
+    """รายการ `code:` ของ feature map บน base แต่ละตัวใช้ได้ทั้งเป็นไฟล์และโฟลเดอร์"""
+    strict_yaml = load_sibling("strict_yaml")
+    names = split_z(git(root, "ls-tree", "-z", "--name-only", base, f"{FEATURE_MAP}/"))
+    entries: list[str] = []
+    for name in names:
+        if not name.lower().endswith((".yaml", ".yml")):
+            continue
+        try:
+            data = strict_yaml.yaml.load(git(root, "show", f"{base}:{name}").decode("utf-8"), Loader=strict_yaml.DuplicateKeyLoader)  # noqa: S506
+        except (UnicodeDecodeError, strict_yaml.YAMLError) as error:
+            raise ConfigError(f"{name} บน base: อ่าน YAML ไม่ได้ ({error})") from error
+        for capability in (data or {}).get("capabilities") or [] if isinstance(data, dict) else []:
+            for entry in capability.get("code") or [] if isinstance(capability, dict) else []:
+                if isinstance(entry, str) and entry.strip().strip("/"):
+                    clean = entry.strip().strip("/")
+                    entries += [clean, clean + "/"]
+    return entries
+
+
 def is_code(path: str, paths: Sequence[str]) -> bool:
     return any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in paths)
 
 
-def is_doc(root: Path, path: str, status: str) -> bool:
-    """เอกสารที่นับ: .md ใน docs/ ที่เพิ่มหรือแก้และไม่ว่าง หรือ yaml ใน feature-map/ ที่แก้ (มีอยู่แล้วบน base)"""
-    lower = path.lower()
-    if lower.startswith("docs/") and "/history/" not in f"/{lower}":
-        return status in ("A", "M") and lower.endswith(".md") and (root / path).is_file() and (root / path).stat().st_size > 0
-    return status == "M" and lower.startswith(f"{FEATURE_MAP}/") and path.count("/") == 1 and lower.endswith((".yaml", ".yml"))
+def added_lines(root: Path, base: str, head: str, path: str) -> list[str]:
+    diff = git(root, "diff", "-U0", "-w", "--ignore-blank-lines", f"{base}...{head}", "--", path).decode("utf-8", "replace")
+    return [line[1:] for line in diff.split("\n") if line.startswith("+") and not line.startswith("+++") and line[1:].strip()]
+
+
+def without_frontmatter(text: str) -> str:
+    if text.startswith("---\n"):
+        end = text.find("\n---", 4)
+        return text[end + 4:] if end != -1 else ""
+    return text
+
+
+def is_doc(root: Path, path: str, status: str, args: argparse.Namespace) -> bool:
+    """เอกสารที่เปลี่ยนจริง ดูกติกาในหัวไฟล์"""
+    is_md = path.startswith("docs/") and path.endswith(".md") and "/history/" not in path.lower()
+    is_map = path.startswith(f"{FEATURE_MAP}/") and path.count("/") == 1 and path.endswith((".yaml", ".yml"))
+    target = root / path
+    if not (is_md or is_map) or target.is_symlink() or not target.is_file():
+        return False
+    if args.files:
+        return target.stat().st_size > 0
+    if is_md and status == "A":
+        return bool(without_frontmatter(target.read_text(encoding="utf-8", errors="replace")).strip())
+    if status != "M":
+        return False
+    lines = added_lines(root, args.base, args.head, path)
+    return any(not line.strip().startswith("#") for line in lines) if is_map else bool(lines)
 
 
 def changed_files(root: Path, args: argparse.Namespace) -> list[tuple[str, str]]:
@@ -148,12 +193,18 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     try:
         tracked = set(split_z(git(args.root, "ls-files", "-z")))
         paths = code_paths(args.root, tracked)
+        if args.base:
+            paths += base_code_paths(args.root, args.base)
         changed = changed_files(args.root, args)
     except ConfigError as error:
         print(f"อ่านค่าตั้งไม่ได้: {error}")
         return 2
     code = [path for _, path in changed if is_code(path, paths)]
-    docs = [path for status, path in changed if is_doc(args.root, path, status)]
+    try:
+        docs = [path for status, path in changed if is_doc(args.root, path, status, args)]
+    except ConfigError as error:
+        print(f"อ่านค่าตั้งไม่ได้: {error}")
+        return 2
     if not code:
         print("ผ่าน: PR ไม่ได้แก้โค้ดที่ feature map ระบุ")
         return 0

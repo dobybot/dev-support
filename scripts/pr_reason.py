@@ -1,93 +1,80 @@
 """อ่านหัวข้อเหตุผลจากเนื้อ PR ใช้ร่วมกันโดย check-doc-change.py และ check-id-links.py
 
-นับเฉพาะข้อความที่คนอ่านเห็นเป็นข้อความธรรมดาบน GitHub จึงตัดออกก่อน:
-- comment HTML (ปิดและไม่ปิด), processing instruction, CDATA, declaration
-- เนื้อของ element pre, code, script, style, textarea, template และ element ที่มี attribute hidden
-- code fence ทั้ง ``` และ ~~~ ในทุก container (blockquote และ list) ปิดเมื่อเจอตัวเดียวกันยาวเท่าหรือยาวกว่าตัวเปิด
-  ที่เยื้องไม่เกิน 3 ช่อง ไม่ปิดถือว่าถึงท้ายเนื้อ
-- บรรทัดที่เยื้อง 4 ช่องขึ้นไปหรือขึ้นต้นด้วย tab หลังตัด container (indented code)
-- link reference definition, รูป, tag ของ HTML (รวมที่ขึ้นหลายบรรทัด)
-หัวข้อต้องเป็น ATX heading ที่ระดับและชื่อตรง เนื้อหยุดที่หัวข้อถัดไปทุกระดับ
-ในเนื้อจะตัด checkbox ที่ไม่ติ๊ก, inline code, URL และปลายทางของ link แล้วถอด HTML entity ก่อนนับ
-นับเฉพาะตัวอักษรหมวด L และ N ของ Unicode ส่วนหมวด M (สระและวรรณยุกต์ไทย) นับเมื่อตามหลังตัวที่นับแล้ว
-ไม่นับตัวที่แสดงเป็นช่องว่าง เช่น Hangul filler และ variation selector
+แปลงเนื้อ PR ด้วย markdown-it-py (CommonMark) แล้วนับเฉพาะข้อความธรรมดาที่คนอ่านเห็น
+- หัวข้อต้องเป็น heading ระดับบนสุด (ATX หรือ setext) ที่ระดับและชื่อตรง เนื้อหยุดที่ heading ถัดไปทุกระดับ
+- ไม่นับ code block, fence, HTML block, inline code, รูป (รวม alt), link reference definition และปลายทางของ link
+- paragraph ที่มี HTML inline ไม่นับทั้ง paragraph เพราะ tag อาจซ่อนข้อความ (เช่น hidden หรือ style)
+- ไม่นับ paragraph ที่ขึ้นต้นด้วย checkbox ที่ไม่ติ๊ก `[ ]` และตัด URL ออกจากข้อความ
+- นับเฉพาะตัวอักษรหมวด L และ N ของ Unicode หมวด M (สระและวรรณยุกต์ไทย) นับเมื่อตามหลังตัวที่นับแล้ว
+  ไม่นับตัวที่แสดงเป็นช่องว่าง เช่น Hangul filler และ variation selector
+ตัดเนื้อ PR ที่ยาวเกิน MAX_BODY ตัวอักษรก่อนแปลง
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-import html
 import re
 import unicodedata
+
+from markdown_it import MarkdownIt
 
 
 MIN_CHARS = 30
 MIN_DISTINCT = 12
 MIN_LETTERS = MIN_CHARS // 2
+MAX_BODY = 70_000
 
-COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
-RAW_MARKUP = re.compile(r"<\?.*?(?:\?>|\Z)|<!\[CDATA\[.*?(?:\]\]>|\Z)|<![A-Za-z].*?(?:>|\Z)", re.S)
-HIDDEN_ELEMENT = re.compile(
-    r"<(pre|code|script|style|textarea|template)\b[^>]*>.*?(?:</\1\s*>|\Z)"
-    r"|<([A-Za-z][\w-]*)\b[^>]*\shidden\b[^>]*>.*?(?:</\2\s*>|\Z)",
-    re.S | re.I,
-)
-CONTAINER = re.compile(r"^ {0,3}(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$))")
-FENCE_OPEN = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
-TAG = re.compile(r"</?[A-Za-z][^<>]*>", re.S)
-HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
-LINK_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:")
-UNCHECKED = re.compile(r"^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[ \]")
-IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-INLINE_CODE = re.compile(r"(`+).*?\1", re.S)
-LINK_TARGET = re.compile(r"\]\([^)]*\)")
-URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
+URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.)\S+", re.I)
+UNCHECKED = re.compile(r"^\[ \](?:\s|$)")
 BLANK_LOOKING = {0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
+PARSER = MarkdownIt("commonmark").enable(["table", "strikethrough"])
 
 
-def strip_containers(line: str) -> str:
-    while (match := CONTAINER.match(line)) and match.end() > 0:
-        line = line[match.end():]
-    return line
+def headings(text: str) -> list[tuple[int, str]]:
+    """(ระดับ, ชื่อ) ของ heading ระดับบนสุดที่ render จริง ใช้กับเอกสาร Critical flow ด้วย"""
+    tokens = PARSER.parse(text[:MAX_BODY])
+    return [
+        (int(token.tag[1]), tokens[index + 1].content.strip())
+        for index, token in enumerate(tokens)
+        if token.type == "heading_open" and token.level == 0
+    ]
 
 
-def visible_lines(body: str) -> list[str]:
-    """บรรทัดที่ผู้อ่านเห็นเป็นข้อความ (ยังมี tag ที่ขึ้นหลายบรรทัดอยู่ ตัดใน section)"""
-    text = body.replace("\r\n", "\n").replace("\r", "\n")
-    text = HIDDEN_ELEMENT.sub("", RAW_MARKUP.sub("", COMMENT.sub("", text)))
-    kept: list[str] = []
-    fence: str | None = None
-    for line in text.split("\n"):
-        inner = strip_containers(line)
-        if fence is not None:
-            match = FENCE_OPEN.match(inner)
-            if match and match[2][0] == fence[0] and len(match[2]) >= len(fence) and not match[3].strip():
-                fence = None
-            continue
-        match = FENCE_OPEN.match(inner)
-        if match and not (match[2][0] == "`" and "`" in match[3]):
-            fence = match[2]
-            continue
-        if inner.startswith(("\t", "    ")) or LINK_DEFINITION.match(inner):
-            continue
-        kept.append(line)
-    return TAG.sub("", "\n".join(kept)).split("\n")
+def visible_inline(token) -> str:
+    """ข้อความที่เห็นของ inline token หนึ่งตัว "" เมื่อมี HTML inline หรือเป็น checkbox ที่ไม่ติ๊ก"""
+    children = token.children or []
+    if any(child.type == "html_inline" for child in children):
+        return ""
+    if UNCHECKED.match(token.content):
+        return ""
+    parts: list[str] = []
+    for child in children:
+        if child.type == "text":
+            parts.append(child.content)
+        elif child.type in ("softbreak", "hardbreak"):
+            parts.append("\n")
+    return URL.sub(" ", "".join(parts))
 
 
 def section(body: str, heading: str) -> str | None:
-    """เนื้อใต้หัวข้อ `heading` (เช่น "## เหตุผลที่ไม่แก้เอกสาร") None เมื่อไม่มีหัวข้อนี้"""
+    """ข้อความที่เห็นใต้หัวข้อ `heading` (เช่น "## เหตุผลที่ไม่แก้เอกสาร") None เมื่อไม่มีหัวข้อนี้"""
     level, title = heading.split(" ", 1)
+    tag = f"h{len(level)}"
+    tokens = PARSER.parse(body[:MAX_BODY])
     found: list[str] | None = None
-    for line in visible_lines(body):
-        match = HEADING.match(line)
-        if match:
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token.type == "heading_open" and token.level == 0:
             if found is not None:
                 break
-            if match[1] == level and (match[2] or "").strip() == title:
+            if token.tag == tag and tokens[index + 1].content.strip() == title:
                 found = []
+            index += 3
             continue
-        if found is not None:
-            found.append(line)
+        if found is not None and token.type == "inline":
+            found.append(visible_inline(token))
+        index += 1
     return None if found is None else "\n".join(found)
 
 
@@ -103,10 +90,6 @@ class Count:
 
 
 def count(text: str) -> Count:
-    lines = [line for line in text.split("\n") if not UNCHECKED.match(line)]
-    text = "\n".join(lines)
-    text = URL.sub(" ", LINK_TARGET.sub("]", INLINE_CODE.sub(" ", IMAGE.sub(" ", text))))
-    text = html.unescape(text)
     counted: list[str] = []
     letters = 0
     previous_counted = False
@@ -125,7 +108,7 @@ def check(body: str, heading: str) -> tuple[bool, str]:
     text = section(body, heading)
     rule = (
         f"ต้องมีตัวอักษรหรือตัวเลขอย่างน้อย {MIN_CHARS} ตัว ไม่ซ้ำกันอย่างน้อย {MIN_DISTINCT} ตัว "
-        f"และเป็นตัวอักษรอย่างน้อย {MIN_LETTERS} ตัว นอก code, comment, URL และ checkbox ที่ไม่ติ๊ก"
+        f"และเป็นตัวอักษรอย่างน้อย {MIN_LETTERS} ตัว นอก code, HTML, URL และ checkbox ที่ไม่ติ๊ก"
     )
     if text is None:
         return False, f"ไม่มีหัวข้อ '{heading}' ในเนื้อ PR ({rule})"
