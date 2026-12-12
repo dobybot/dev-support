@@ -234,6 +234,8 @@ def regrade(args: argparse.Namespace) -> None:
     path = Path(args.results)
     data = json.loads(path.read_text(encoding="utf-8"))
     for session in data["sessions"]:
+        if session.get("answers") is None:
+            continue  # redact ลบคำตอบไปแล้ว คงคะแนนเดิมไว้
         questions = question_sets[session["set"]]
         session["grades"] = [
             grade_answer(q, answer) for q, answer in zip(questions, session["answers"], strict=True)

@@ -98,6 +98,23 @@ class RedactTest(unittest.TestCase):
             self.assertIsNone(data["sessions"][1]["answers"])
             self.assertEqual(data["sessions"][1]["grades"], [{"correct": False}])
 
+    def test_regrade_skips_redacted_sessions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            results, questions = Path(tmp) / "r.json", Path(tmp) / "q.json"
+            questions.write_text(json.dumps([{
+                "id": "Q1", "category": "feature", "question": "q", "answer": "a",
+                "evidence": [], "must_include": [["ok"]], "must_not": [],
+            }]), encoding="utf-8")
+            sessions = [
+                {"set": "open", "answers": [answer("ok")], "grades": []},
+                {"set": "closed", "answers": None, "grades": [{"correct": False}]},
+            ]
+            results.write_text(json.dumps({"label": "x", "sessions": sessions}), encoding="utf-8")
+            docs_eval.regrade(argparse.Namespace(set=[("open", str(questions))], results=str(results)))
+            data = json.loads(results.read_text(encoding="utf-8"))
+            self.assertTrue(data["sessions"][0]["grades"][0]["correct"])
+            self.assertEqual(data["sessions"][1]["grades"], [{"correct": False}])
+
 
 class SandboxTest(unittest.TestCase):
     def test_sandbox_holds_docs_but_no_source_code(self) -> None:

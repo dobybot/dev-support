@@ -25,7 +25,10 @@
     "CODEX_DEST"
    ]
   ],
-  "must_not": []
+  "must_not": [
+   "เอกสารไม่ระบุ",
+   "ไม่มี source"
+  ]
  },
  {
   "id": "F02",
