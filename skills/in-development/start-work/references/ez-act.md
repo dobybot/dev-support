@@ -2,7 +2,7 @@
 
 ## กติกาและข้อมูลก่อนเริ่ม
 
-อ่าน `AGENTS.md`, `docs/agents/issue-tracker.md`, `docs/management/README.md`
+อ่าน `AGENTS.md`, [docs/agents/issue-tracker.md](https://github.com/ez-dev-cluster/ez-act/blob/UAT/docs/agents/issue-tracker.md), [docs/management/README.md](https://github.com/ez-dev-cluster/ez-act/blob/UAT/docs/management/README.md)
 และ `README.md` ใน checkout ที่จะทำงาน ใช้ `CONTEXT.md` เมื่อต้องตีความคำทางธุรกิจ
 
 - GitHub Issues ของ `ez-dev-cluster/ez-act` ระบุงานลงมือทำและเกณฑ์ตรวจรับ

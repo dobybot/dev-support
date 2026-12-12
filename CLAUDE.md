@@ -75,7 +75,7 @@ Issue ของ repo นี้อยู่ใน GitHub Issues ของ `dobybo
 
 ### Domain docs
 
-Single-context — `CONTEXT.md` + `docs/adr/` ที่ root ·
+Single-context — `CONTEXT.md` ที่ root และ ADR ในโฟลเดอร์ docs/adr (ยังไม่มีทั้งสองอย่าง สร้างเมื่อมีคำศัพท์หรือการตัดสินแรก) ·
 ดู [docs/agents/domain.md](docs/agents/domain.md)
 
 ตอบโต้กับผู้ใช้งานด้วยภาษาไทย

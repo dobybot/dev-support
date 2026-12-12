@@ -21,8 +21,7 @@ dev-support/
 │       └── ...
 ├── mcp/                    # MCP server แบบ bundle (รันได้เลย ไม่ต้อง build)
 │   └── artemis/            # ห่อ REST API ของ Artemis · 34 tool
-├── pyproject.toml          # Python env สำหรับ skill กลุ่ม Kiwi TCMS (อย่าลบ)
-└── rules/                  # (สำรองไว้สำหรับ rules ของทีมในอนาคต)
+└── pyproject.toml          # Python env สำหรับ skill กลุ่ม Kiwi TCMS (อย่าลบ)
 ```
 
 ## ติดตั้ง skill
@@ -108,7 +107,7 @@ git pull
 
 นอกจาก skill แล้ว repo นี้ยังแจก **MCP server** ที่ build ไว้พร้อมใช้ (bundle ไฟล์เดียว รันด้วย `node`
 ได้เลย ไม่ต้องมี repo ต้นทางหรือ build เอง) ตอนนี้มี **artemis** — ให้ Claude Code หรือ Codex อ่าน/เขียนงานใน Artemis
-ได้ตรงจากแชต (21 tool)
+ได้ตรงจากแชต (34 tool)
 
 ```bash
 ./install-mcp.sh

@@ -2,7 +2,7 @@
 
 ## ตรวจงานก่อนส่ง
 
-อ่าน `AGENTS.md`, `docs/agents/issue-tracker.md` และ `docs/management/README.md`
+อ่าน `AGENTS.md`, [docs/agents/issue-tracker.md](https://github.com/ez-dev-cluster/ez-act/blob/UAT/docs/agents/issue-tracker.md) และ [docs/management/README.md](https://github.com/ez-dev-cluster/ez-act/blob/UAT/docs/management/README.md)
 ของ checkout ปัจจุบัน ตรวจ branch, git status, diff และ remote
 ห้าม commit/push บน `main` หรือ `UAT` โดยตรง ทุก PR ต้องเข้า `UAT` ตัวพิมพ์ใหญ่
 

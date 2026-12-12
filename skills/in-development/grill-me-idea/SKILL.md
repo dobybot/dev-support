@@ -29,10 +29,10 @@ Skill นี้ทำหน้าที่เป็น **ผู้ตรวจ�
 
 ก่อนซัก อ่าน context เท่าที่จำเป็นเพื่อถามให้ตรงจุด — **อย่าอ่านทั้ง repo** เลือกเฉพาะที่เกี่ยว:
 
-- [`CONTEXT.md`](CONTEXT.md) (root) — แผนที่ service + 3 spine ข้าม service + domain vocab
+- [CONTEXT.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/CONTEXT.md) (root ของ dobybot-monorepo) — แผนที่ service + 3 spine ข้าม service + domain vocab
 - `services/<service>/CONTEXT.md` ของ service ที่ไอเดียแตะ (ดูตารางใน `CLAUDE.md` ว่าเรื่องไหนอยู่ service ไหน)
-- ถ้าไอเดียแตะ security/tenancy → [`docs/security.md`](docs/security.md)
-- ถ้าแตะ deploy/migration → [`docs/deploy-uat-to-prod.md`](docs/deploy-uat-to-prod.md), [`docs/environments.md`](docs/environments.md)
+- ถ้าไอเดียแตะ security/tenancy → [docs/security.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/security.md)
+- ถ้าแตะ deploy/migration → [docs/deploy-uat-to-prod.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/deploy-uat-to-prod.md), [docs/environments.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/environments.md)
 
 ใช้บริบทนี้เพื่อ**ตั้งคำถามที่คนนอกถามไม่ได้** เช่นอ้างชื่อ model/service/ข้อจำกัดจริง
 

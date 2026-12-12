@@ -9,7 +9,7 @@ user-invocable: true
 Drive `tools/port-branch.sh`. It carries one old-repo branch's **own commits** into the
 service's monorepo prefix (`services/<name>/`, or `e2e/` for `dobybot-e2e`) on a fresh
 branch cut from a monorepo deploy branch. Full reference:
-`docs/operations/porting-wip.md` (Thai). Talk to the user in their language; write any
+[docs/operations/porting-wip.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/operations/porting-wip.md) of dobybot-monorepo (Thai). Talk to the user in their language; write any
 PR/issue text in **Thai** (code, paths, branch names stay English).
 
 ## 1. Gather the three inputs (ask only what's missing)

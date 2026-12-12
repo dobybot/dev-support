@@ -142,5 +142,5 @@ FAIL: test_get_dobybot_video_url_null (VideoRecordLogTestCase)
 ```
 
 :::note
-**เทสต์แดงตัวนั้นแดงอยู่ก่อน branch นี้** — อยู่ในคลาส `VideoRecordLog` ส่วน PR นี้แตะเฉพาะคลาส `SmsLog` ในไฟล์เดียวกัน รวมทั้งชุด `task test:dobybot` 1,722 ตัว เหลือแดง 4 ตัว **ทั้งหมดแดงอยู่ก่อนแล้ว** และไม่มีตัวไหนอยู่ในไฟล์ที่ PR นี้แตะ · หนึ่งในนั้นคือ `test_snapshot_endpoints…test_get_company_settings` ที่ fixture ค้าง — ขาดคีย์ 10 ตัว ในนั้นมีของ branch นี้ 3 ตัว **อีก 7 ตัวอยู่ใน `settings.py` ตั้งแต่ก่อน branch นี้แล้ว** จึงไม่ได้ record ทับตามกฎใน `.claude/rules/testing.md` ควรแยกเป็นตั๋วอัปเดต fixture
+**เทสต์แดงตัวนั้นแดงอยู่ก่อน branch นี้** — อยู่ในคลาส `VideoRecordLog` ส่วน PR นี้แตะเฉพาะคลาส `SmsLog` ในไฟล์เดียวกัน รวมทั้งชุด `task test:dobybot` 1,722 ตัว เหลือแดง 4 ตัว **ทั้งหมดแดงอยู่ก่อนแล้ว** และไม่มีตัวไหนอยู่ในไฟล์ที่ PR นี้แตะ · หนึ่งในนั้นคือ `test_snapshot_endpoints…test_get_company_settings` ที่ fixture ค้าง — ขาดคีย์ 10 ตัว ในนั้นมีของ branch นี้ 3 ตัว **อีก 7 ตัวอยู่ใน `settings.py` ตั้งแต่ก่อน branch นี้แล้ว** จึงไม่ได้ record ทับตามกฎใน [.claude/rules/testing.md](https://github.com/dobybot/dobybot-monorepo/blob/43e388d90e3608ee8ed133e970728fcc4a7dde70/services/dobybot/.claude/rules/testing.md) (ตอนนั้นอยู่ใน services/dobybot ถูกแทนด้วย skill code-style ใน DW-33) ควรแยกเป็นตั๋วอัปเดต fixture
 :::
