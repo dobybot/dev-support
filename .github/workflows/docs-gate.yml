@@ -9,8 +9,8 @@
 # จะใช้ฉบับของ PR และเตือนใน log การแก้ไฟล์ workflow นี้เองยังต้องอาศัยคน review
 # เนื้อ PR ส่งผ่าน env PR_BODY เท่านั้น ห้ามใส่ ${{ }} ของเนื้อ PR ใน run:
 #
-# test ใน tests/ ที่รันบน Linux ได้ใช้ฉบับของ PR ข้ามหนึ่งตัว:
-#   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
+# test ใน tests/ ที่รันบน Linux ได้ใช้ฉบับของ PR ทุกตัว tests/install-mcp-powershell.ps1 ไม่มี step ของตัวเอง
+#   แต่ tests/install-mcp-target-selection.sh เรียกมันด้วย pwsh ของ runner (pwsh บน Linux ไม่ใช่ Windows จริง)
 # ติดตั้ง PyYAML, markdown-it-py และ mdurl ที่ตรึงเวอร์ชันและ hash ตามรายการของ base ใน venv ไม่ใช้ secret
 name: docs-gate
 
