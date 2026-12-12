@@ -1,0 +1,33 @@
+---
+status: reference
+owner: tanin-t
+---
+
+# เอกสารของ dev-support
+
+repo นี้แจก skill และ MCP server ให้ทีม เอกสารจึงมีไม่มาก แต่ละฉบับอยู่ในชั้นตามความหมาย และทุกไฟล์มี `status:` ใน frontmatter ที่ตรงกับชั้น
+
+| ชั้น | ใช้กับ | มีอะไร |
+|---|---|---|
+| Baseline (`docs/baseline/`) | สิ่งที่ทีมสัญญาไว้ ผิดแล้วทั้งทีมเสียหาย แก้ได้เมื่อเจ้าของอนุมัติ | [Critical flow](baseline/critical-flows.md) |
+| Reference (`docs/reference/`) | ข้อเท็จจริงจากโค้ด ต้องแก้ให้ตรงทุกครั้งที่โค้ดเปลี่ยน | [test ใน tests/](reference/tests.md), [ของที่ลบแล้ว](reference/removed.md) |
+| Draft (โฟลเดอร์ draft ใต้ docs) | แผนหรือข้อเสนอที่ยังไม่ตัดสิน | ยังไม่มี สร้างโฟลเดอร์เมื่อมีฉบับแรก |
+| History (โฟลเดอร์ history ใต้ docs) | ของที่จบหรือเลิกใช้แล้วแต่ยังมีค่าเป็นประวัติ | ยังไม่มี สร้างโฟลเดอร์เมื่อมีฉบับแรก |
+
+`docs/agents/` เป็นชั้น Reference ที่ skill ของ agent อ่านเรื่อง issue tracker, label และ domain doc ของ repo นี้ จึงคงไว้ที่ path เดิม
+
+ทะเบียน Baseline: [BASELINE_REGISTER.md](BASELINE_REGISTER.md)
+
+## ลำดับอ่าน
+
+1. [Critical flow](baseline/critical-flows.md) — CF-01 ติดตั้ง skill, CF-02 ติดตั้ง MCP และ CF-03 refresh bundle
+2. [Feature map](../feature-map/dev-support.yaml) — scenario ของแต่ละ CF พร้อมไฟล์และ test
+3. [test ใน tests/](reference/tests.md) — test แต่ละตัวคุมอะไร และรันอย่างไร
+4. [ของที่ลบแล้ว](reference/removed.md)
+5. เอกสารของแต่ละ skill (`SKILL.md` และ `DEVELOPMENT.md`) และของ MCP ใน [`mcp/artemis/README.md`](../mcp/artemis/README.md)
+
+วิธีติดตั้งสำหรับผู้ใช้อยู่ใน [README.md](../README.md) ที่ root ส่วนกติกาของ agent อยู่ใน [AGENTS.md](../AGENTS.md)
+
+## ตัววัดเอกสาร
+
+`scripts/docs-eval.py` วัดว่าเอกสารช่วย agent ตอบคำถามเกี่ยวกับ repo ได้แค่ไหน ค่าตั้งต้นและเกณฑ์อยู่ใน `tests/docs_eval/README.md` (DSF-263)
