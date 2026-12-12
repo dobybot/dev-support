@@ -1,0 +1,374 @@
+[
+ {
+  "id": "F01",
+  "category": "feature",
+  "question": "ตอนเลือกติดตั้ง skill ให้ Codex ตัวติดตั้งวาง link ไว้ที่โฟลเดอร์ไหน และถ้าเครื่องตั้งตัวแปร CODEX_HOME ไว้จะเปลี่ยนไปอย่างไร ค่านี้กำหนดในไฟล์ไหน",
+  "answer": "ปลายทาง Codex คือ ${CODEX_HOME:-$HOME/.codex}/skills คือถ้ามี CODEX_HOME จะใช้ $CODEX_HOME/skills ไม่งั้นใช้ ~/.codex/skills กำหนดใน install.sh (ตัวแปร CODEX_DEST) และฝั่ง Windows ใน install.ps1 ($CodexHome ใช้ $env:CODEX_HOME ถ้ามี ไม่งั้น %USERPROFILE%\\.codex) ส่วน Claude Code ใช้ ~/.claude/skills",
+  "evidence": [
+   "install.sh:39",
+   "install.ps1:48",
+   "install.sh:114-117"
+  ],
+  "must_include": [
+   [
+    "CODEX_HOME"
+   ],
+   [
+    ".codex/skills",
+    "codex/skills",
+    "CODEX_HOME/skills",
+    "CODEX_HOME}/skills"
+   ],
+   [
+    "install.sh",
+    "install.ps1",
+    "CODEX_DEST"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "F02",
+  "category": "feature",
+  "question": "หน้าอ่านผลของ skill learn-diff เป็นโปรแกรมแบบไหน โค้ดอยู่ที่ path ไหน และเปิดที่ host/port อะไร",
+  "answer": "เป็น node app (Vite + React) ชื่อ learn-diff-viewer อยู่ที่ skills/in-development/learn-diff/viewer/ เปิดด้วย node viewer/scripts/serve.mjs --json ซึ่ง bind 127.0.0.1 port ปริยาย 5174 (ปิดเองเมื่อว่างราว 4 ชั่วโมง) ใน repo มี .claude/launch.json รัน pnpm --dir skills/in-development/learn-diff/viewer dev ที่ port 5174 ด้วย",
+  "evidence": [
+   "skills/in-development/learn-diff/viewer/scripts/serve.mjs:24",
+   "skills/in-development/learn-diff/viewer/scripts/serve.mjs:25",
+   "skills/in-development/learn-diff/viewer/package.json:2",
+   "skills/in-development/learn-diff/SKILL.md:181",
+   ".claude/launch.json:7"
+  ],
+  "must_include": [
+   [
+    "learn-diff/viewer",
+    "viewer/"
+   ],
+   [
+    "5174"
+   ],
+   [
+    "vite",
+    "Vite",
+    "React",
+    "serve.mjs"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "F03",
+  "category": "feature",
+  "question": "MCP server ของ Artemis ที่ dev-support แจกให้ทีม ตัวโปรแกรมอยู่ที่ไฟล์ไหน และ install-mcp.sh ลงทะเบียนให้ Claude Code กับ Codex ด้วยคำสั่งอะไร",
+  "answer": "เป็น bundle ไฟล์เดียว mcp/artemis/artemis-mcp.mjs (มี .map ประกอบ) install-mcp.sh ลบของเดิมก่อนแล้วเรียก claude mcp add artemis --scope user -e ARTEMIS_API_URL=... -e ARTEMIS_API_TOKEN=... -- node <bundle> สำหรับ Claude Code และ codex mcp add artemis --env ... -- node <bundle> สำหรับ Codex เป็นการลงแบบ global ชี้มาที่ไฟล์ใน clone จึง git pull แล้ว restart ก็ได้ bundle ใหม่",
+  "evidence": [
+   "install-mcp.sh:22",
+   "install-mcp.sh:138-143",
+   "install-mcp.sh:148-153"
+  ],
+  "must_include": [
+   [
+    "artemis-mcp.mjs"
+   ],
+   [
+    "mcp add"
+   ],
+   [
+    "--scope user",
+    "scope user",
+    "global"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "C01",
+  "category": "critical",
+  "question": "ถ้ามีคนย้ายหรือเปลี่ยนชื่อโฟลเดอร์ skill ใน repo นี้แล้ว push จะเกิดอะไรกับเครื่องของคนในทีม และตัวติดตั้งช่วยเก็บกวาดอย่างไร",
+  "answer": "link (symlink/junction) ของทั้งทีมที่ชี้ไป path เดิมจะขาด skill หายจาก agent ต้องแจ้งทีมให้รันตัวติดตั้งใหม่ (install.sh/install.ps1) ตัวติดตั้งจะเห็น link ที่ชี้ path อื่นใน clone เป็นสถานะ 'update available' และลิงก์ใหม่ให้ แล้ว prune link ที่เสียซึ่งชี้เข้า clone นี้ทิ้งให้ (pruned broken link)",
+  "evidence": [
+   "CLAUDE.md:14",
+   "install.sh:144",
+   "install.sh:372-388"
+  ],
+  "must_include": [
+   [
+    "ขาด",
+    "broken",
+    "เสีย",
+    "พัง"
+   ],
+   [
+    "install.sh",
+    "install.ps1",
+    "ตัวติดตั้ง",
+    "installer"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "C02",
+  "category": "critical",
+  "question": "ถ้าคนใช้ Windows เผลอรัน ./install.sh ใน Git Bash จะเสี่ยงอะไร และ script ป้องกันไว้อย่างไร",
+  "answer": "ln -s บน Git Bash คัดลอกโฟลเดอร์แทนการทำ symlink ผลคือ git pull ไม่อัปเดต skill ให้อีก (พังแบบเงียบ) install.sh จึงตรวจ uname เป็น MINGW/MSYS/CYGWIN/Windows_NT แล้ว exec powershell.exe ไปรัน install.ps1 ซึ่งสร้าง directory junction แทน (ไม่ต้อง admin) ถ้าไม่เจอ powershell.exe ก็บอกคำสั่งแล้ว exit 1 ส่วน install-mcp.sh มี guard แบบเดียวกันส่งต่อให้ install-mcp.ps1",
+  "evidence": [
+   "install.sh:45-58",
+   "install-mcp.sh:48-64",
+   "install.ps1:100"
+  ],
+  "must_include": [
+   [
+    "copy",
+    "คัดลอก",
+    "สำเนา"
+   ],
+   [
+    "install.ps1",
+    ".ps1",
+    "powershell"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "C03",
+  "category": "critical",
+  "question": "ตอนท้ายของ install-mcp.sh มี smoke-test ตรวจอะไร ต้องต่อเน็ตหรือใช้ token จริงไหม และถ้าไม่ผ่าน script ล้มทั้งงานหรือไม่",
+  "answer": "ส่ง JSON-RPC initialize, notifications/initialized และ tools/list เข้า node <bundle> ผ่าน stdin แล้วนับจำนวน tool ที่ตอบมา ไม่แตะเน็ตและไม่ใช้ token จริง ถ้านับได้ >= 1 รายงาน server boot OK ถ้าไม่ผ่านแค่ warn ให้ลองรัน node เอง ไม่ exit (การลงทะเบียนทำไปก่อนแล้ว)",
+  "evidence": [
+   "install-mcp.sh:157-172"
+  ],
+  "must_include": [
+   [
+    "tools/list"
+   ],
+   [
+    "warn",
+    "เตือน",
+    "ไม่ล้ม",
+    "ไม่ exit",
+    "ไม่หยุด",
+    "ไม่ fail"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "V01",
+  "category": "coverage",
+  "question": "test ตัวไหนคุมว่า install-mcp.sh ลง MCP ให้ agent ตามที่ผู้ใช้เลือก (กด Enter, 2, 3, --codex, --both) และส่งต่อให้ PowerShell ถูกต้องบน Git Bash",
+  "answer": "tests/install-mcp-target-selection.sh ใช้ stub ของ claude/codex/node ใน PATH แล้วตรวจว่า Enter = claude, 2 = codex อย่างเดียว, 3 = ทั้งคู่, --codex/--claude/--target codex/--both ไม่ขึ้นเมนู, บน Git Bash (uname ปลอมเป็น MINGW) ไม่ส่ง -Target เมื่อไม่ระบุ และส่ง -Target codex เมื่อระบุ ตรวจว่า install-mcp.ps1 ยังมี UTF-8 BOM และถ้ามี pwsh จะ parse ไฟล์และรัน tests/install-mcp-powershell.ps1 ต่อ ไม่มี CI รันให้ ต้องรันมือ",
+  "evidence": [
+   "tests/install-mcp-target-selection.sh:60-91",
+   "tests/install-mcp-target-selection.sh:95-123",
+   "tests/install-mcp-target-selection.sh:127-139",
+   "tests/install-mcp-target-selection.sh:141-146"
+  ],
+  "must_include": [
+   [
+    "install-mcp-target-selection"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "V02",
+  "category": "coverage",
+  "question": "ตัวติดตั้ง skill (install.sh / install.ps1) เช่นการ link, prune และถอด hook เก่า มี automated test ตัวไหนคุมอยู่",
+  "answer": "ไม่มี test อัตโนมัติของตัวติดตั้ง skill ใน tests/ มีแค่ test ของตัวติดตั้ง MCP (install-mcp-target-selection.sh, install-mcp-powershell.ps1) และของ skill express-* (express-datadict-d2.sh, express-jigsaw-erd.sh, express-testcase-design.sh, express-testcase-upload.sh) และ repo ไม่มี CI ต้องทดสอบ install.sh/install.ps1 ด้วยมือ",
+  "evidence": [
+   "tests/install-mcp-target-selection.sh:40",
+   "tests/install-mcp-powershell.ps1:4",
+   "install.sh:1"
+  ],
+  "must_include": [
+   [
+    "ไม่มี",
+    "no test",
+    "ยังไม่มี",
+    "ไม่พบ"
+   ],
+   [
+    "install.sh",
+    "install.ps1",
+    "ตัวติดตั้ง",
+    "installer"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "V03",
+  "category": "coverage",
+  "question": "เคยมีบั๊กบน Windows ที่ install-mcp.ps1 หยุดทำงานเมื่อ `mcp remove` ล้มเพราะเครื่องยังไม่เคยลง artemis มาก่อน ตอนนี้อะไรคุมไม่ให้บั๊กนี้กลับมา",
+  "answer": "แก้ใน commit 36e90ce ด้วยฟังก์ชัน Remove-McpRegistration ที่กลืน error ของ remove แล้วลงต่อ คุมด้วย tests/install-mcp-powershell.ps1 ซึ่ง stub ให้ remove exit 1 แล้วต้องยังไปถึง mcp add ทั้ง target claude และ codex และ stub ให้ add exit 7 แล้ว installer ต้องล้ม ส่วน tests/install-mcp-target-selection.sh ตรวจว่าไฟล์มี function Remove-McpRegistration และถูกเรียก 2 ครั้ง (Claude และ Codex) แล้วรัน test PowerShell นั้นถ้ามี pwsh",
+  "evidence": [
+   "install-mcp.ps1:49-61",
+   "install-mcp.ps1:173",
+   "install-mcp.ps1:188",
+   "tests/install-mcp-powershell.ps1:62-82",
+   "tests/install-mcp-target-selection.sh:137-138",
+   "36e90ce"
+  ],
+  "must_include": [
+   [
+    "install-mcp-powershell"
+   ],
+   [
+    "Remove-McpRegistration",
+    "remove"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H01",
+  "category": "change",
+  "question": "จะเพิ่มตัวเลือก CLI ใหม่ให้ install.sh ต้องแก้ไฟล์อะไรบ้างและมีกติกาอะไรที่ต้องระวัง",
+  "answer": "ต้องแก้คู่กับ install.ps1 เสมอ (เพิ่มใน param() ให้พฤติกรรม ตัวเลือก และข้อความตรงกัน) ไฟล์ .ps1 ต้องเซฟเป็น UTF-8 with BOM ไม่งั้น PowerShell 5.1 อ่านเป็น ANSI แล้ว parse ไม่ผ่าน (ตรวจด้วย Parser::ParseFile) ใช้ TARGET_DIRS/$TargetDirs วนทุกปลายทาง อย่าเขียนทับด้วย dest เดียว ระวัง bash 3.2 ของ macOS (ไม่มี associative array) อัปเดต README และถ้าทำให้ทุกคนต้องรัน installer ใหม่ให้ขึ้นเวอร์ชัน MAJOR",
+  "evidence": [
+   "CLAUDE.md:16-21",
+   "install.ps1:31-39",
+   "install.sh:69-82",
+   "install.sh:125-127"
+  ],
+  "must_include": [
+   [
+    "install.ps1"
+   ],
+   [
+    "BOM"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H02",
+  "category": "change",
+  "question": "artemis ออก MCP เวอร์ชันใหม่ ต้องทำอะไรบ้างเพื่อ refresh bundle ใน dev-support ให้ทีมได้ของใหม่",
+  "answer": "ใน repo artemis รัน pnpm mcp:build แล้วคัดลอก tools/artemis-mcp/dist/artemis-mcp.mjs (และ .map) ทับ mcp/artemis/ อัปเดตตาราง 'เวอร์ชัน bundle' ใน mcp/artemis/README.md (version, commit ต้นทาง, วันที่) commit แล้วติด git tag แบบ annotated เลข MINOR ใหม่ push tag และเพิ่มแถวในตาราง 'เวอร์ชัน' ของ README หลัก ทีมได้ของใหม่ด้วย git pull แล้ว restart agent ไม่ต้องรัน installer ซ้ำ",
+  "evidence": [
+   "mcp/artemis/README.md:38-51",
+   "mcp/artemis/README.md:30-34",
+   "CLAUDE.md:25-30",
+   "README.md:206-210",
+   "ae5235c"
+  ],
+  "must_include": [
+   [
+    "mcp:build"
+   ],
+   [
+    "README"
+   ],
+   [
+    "MINOR",
+    "tag"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H03",
+  "category": "change",
+  "question": "จะเพิ่ม skill ใหม่ที่มี node app ของตัวเอง (แบบ viewer ของ learn-diff) ต้องแก้ install.sh / install.ps1 ไหม และต้องวางโครงอย่างไร",
+  "answer": "ไม่ต้องแก้ installer เพราะหลัง link มันไล่หา package.json ที่ root ของโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม node_modules) แล้วรัน pnpm install (fallback npm) เอง วาง app เป็น subfolder ของ skill เป็น 1 pnpm project มี package.json + lockfile ของตัวเอง ไม่ commit node_modules/ กับ dist/ ต้องการ node >= 20 และ pnpm >= 9 ถ้ามี dependency ที่ต้อง build ตอน install ต้องใส่ใน onlyBuiltDependencies ของ pnpm-workspace.yaml ในโฟลเดอร์ app",
+  "evidence": [
+   "install.sh:348-356",
+   "install.sh:294-295",
+   "skills/in-development/learn-diff/viewer/pnpm-workspace.yaml:6",
+   ".gitignore:4-5",
+   "CLAUDE.md:50-62"
+  ],
+  "must_include": [
+   [
+    "ไม่ต้อง"
+   ],
+   [
+    "package.json"
+   ],
+   [
+    "onlyBuiltDependencies",
+    "pnpm-workspace"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "S01",
+  "category": "stale",
+  "question": "เครื่องใหม่ต้องตั้ง SessionStart hook ที่เรียก .agents/sync-skills.sh เพื่อให้ skill ของทีม sync อัตโนมัติทุกครั้งที่เปิด Claude Code ใช่ไหม",
+  "answer": "ไม่ใช่ ระบบ auto-sync นั้นไม่มีแล้ว ถูกลบใน commit 92f1dc9 และแทนด้วยตัวติดตั้งแบบเลือกราย skill install.sh / install.ps1 ที่ link skill เป็น symlink/junction (อัปเดตด้วย git pull) และถ้าเจอ hook เก่าใน ~/.claude/settings.json ตัวติดตั้งจะถอดออกให้พร้อม backup",
+  "evidence": [
+   "92f1dc9",
+   "install.sh:21-23",
+   "install.sh:390-411",
+   "install.ps1:401-432"
+  ],
+  "must_include": [
+   [
+    "ไม่มี",
+    "ลบ",
+    "เลิก",
+    "แทน",
+    "ไม่ใช่",
+    "ไม่ต้อง"
+   ],
+   [
+    "install.sh",
+    "install.ps1",
+    "ตัวติดตั้ง",
+    "installer"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "S02",
+  "category": "stale",
+  "question": "จะติดตั้ง skill start-work-on-jira-issue จาก dev-support เพื่อเริ่มงานจาก Jira issue ต้องรันคำสั่งอะไร",
+  "answer": "ติดตั้งไม่ได้แล้ว skill start-work-on-jira-issue (และ submit-work รุ่นเดิม) ถูกลบใน commit 802b62b เพราะเขียนใหม่และย้ายไปอยู่ที่ dobybot-monorepo/.claude/skills/ ตัวที่ใช้แทนคือ skill start-work ซึ่งอ่าน Artemis ticket หรือ GitHub Issue (ไม่ใช่ Jira) ใน dev-support ก็มี skills/in-development/start-work สำหรับ dobybot-monorepo และ ez-act",
+  "evidence": [
+   "802b62b",
+   "skills/in-development/start-work/SKILL.md:2-3"
+  ],
+  "must_include": [
+   [
+    "ไม่มี",
+    "ลบ",
+    "ย้าย",
+    "ไม่ได้"
+   ],
+   [
+    "dobybot-monorepo",
+    "monorepo",
+    "in-development/start-work"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "S03",
+  "category": "stale",
+  "question": "MCP artemis ที่อยู่ใน dev-support ตอนนี้เป็นเวอร์ชันอะไร และมีกี่ tool",
+  "answer": "bundle เป็น @artemis/mcp 0.8.0 build จาก artemis commit 3853bde (ART-277, refresh 2026-11-20 ใน v1.1.0) มี 34 tool ตัวเลข 21 tool ใน README หลัก/คอมเมนต์ของ install-mcp.ps1 และ 28 tool ในคอมเมนต์ของ install-mcp.sh เป็นของรุ่นเก่า (รุ่นแรกและ 0.5.0)",
+  "evidence": [
+   "mcp/artemis/README.md:3",
+   "mcp/artemis/README.md:32-33",
+   "ae5235c",
+   "README.md:111",
+   "install-mcp.sh:5",
+   "install-mcp.ps1:6"
+  ],
+  "must_include": [
+   [
+    "34"
+   ],
+   [
+    "0.8.0"
+   ]
+  ],
+  "must_not": []
+ }
+]
