@@ -114,12 +114,12 @@ third-party API/webhook ใช้งานจริงได้
 - อัปเดต live evidence + ผล automated/manual/UAT ของทุก flow ใน `test-matrix.md`, render
   `sequence.svg` รอบสุดท้าย และให้ diagram ตรงกับ behavior ที่ deploy จริง
 - ผ่านครบ + [Definition of Done](REFERENCE.md#dod) ครบ ค่อยถือว่าจบ
-- migration เข้า prod เป็น **manual + gated** — ดู `docs/deploy-uat-to-prod.md`
+- migration เข้า prod เป็น **manual + gated** — ดู [docs/deploy-uat-to-prod.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/deploy-uat-to-prod.md) ของ dobybot-monorepo
 
 ## กฎเหล็ก
 
 - `.env` dobysync ต้องชี้ local Postgres เท่านั้นตอนรันเทสต์ (กัน test DB โผล่บน prod)
-- query ทุกตัว filter company/tenant — ดู `docs/security.md`
+- query ทุกตัว filter company/tenant — ดู [docs/security.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/security.md) ของ dobybot-monorepo
 - UAT มีลูกค้าจริง (cusway) — ทดสอบผ่าน tenant/ร้านทดสอบเท่านั้น
 - D2 เป็น living specification: ต้องมี **ก่อน code** และอัปเดตทุก phase/ทุก flow ที่ behavior เปลี่ยน
 - ห้าม estimate จาก docs อย่างเดียว — critical API ต้องทดสอบจริงก่อน

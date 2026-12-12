@@ -29,8 +29,8 @@ run เป็น skill คนละตัว (ต่อยอดผ่านไ�
   ถ้าไฟล์ไม่มีหรือ `KIWI_PASSWORD` เป็น placeholder → หยุด แจ้งผู้ใช้ให้ตั้งค่าก่อน
 - **ไฟล์สายพานของงาน** (ถ้ามี) — `.work-session/<TICKET>.md` (ดู `work-session-template.md`)
   ถ้ายังไม่มี skill นี้จะเป็นตัวสร้างขึ้น (seed จาก Jira + สิ่งที่คุยกัน) แล้วเขียน section 2–3
-- อ้างอิง RPC method/field หลัก: `docs/kiwi/kiwi-tcms-rpc-api.md`
-- อ้างอิง notes เฉพาะ instance/workflow: `.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md`
+- อ้างอิง RPC method/field หลัก: [docs/kiwi/kiwi-tcms-rpc-api.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/docs/kiwi/kiwi-tcms-rpc-api.md) ของ dobybot-monorepo
+- อ้างอิง notes เฉพาะ instance/workflow: [.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md) ของ dobybot-monorepo
 
 ## Inputs (เก็บให้ครบก่อนลงมือ — ถ้าขาดให้ถาม)
 
@@ -89,10 +89,10 @@ edge case, จุดที่ต้องยิง webhook ออกเพรา
 - **UPDATE:** `TestCase.update(TC-xxx, {text: ...})` เพิ่ม/แก้ step + add_tag `<TICKET>` ถ้ายังไม่มี
 - **SKIP:** ไม่แตะ (บันทึกไว้ใน section 3 ว่า skip เพราะ TC ไหนครอบแล้ว)
 
-ยิง RPC ผ่าน canonical CLI `.claude/scripts/kiwi/kiwi.py` เป็นหลัก ซึ่งใช้ `tcms-api`
+ยิง RPC ผ่าน canonical CLI [.claude/scripts/kiwi/kiwi.py](https://github.com/dobybot/dobybot-monorepo/blob/uat/.claude/scripts/kiwi/kiwi.py) ของ dobybot-monorepo (รันจาก root ของ checkout monorepo) เป็นหลัก ซึ่งใช้ `tcms-api`
 กับ `/xml-rpc/` และอ่าน credential จาก `.claude/scripts/kiwi/.env`.
 ถ้าต้องเขียน JSON-RPC เฉพาะทางเอง ให้ใช้ `Auth.login` แล้วเก็บ `sessionid` cookie
-ตาม notes ใน `.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md`.
+ตาม notes ใน [.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md](https://github.com/dobybot/dobybot-monorepo/blob/uat/.claude/skills/kiwi-sync-cypress/kiwi-api-reference.md) ของ dobybot-monorepo.
 
 ### 7. เขียนกลับไฟล์สายพาน + รายงาน
 - เติม **section 3 (Testcases)** ของ `.work-session/<TICKET>.md`: ตาราง action + `kiwi_tc` + category + tag
