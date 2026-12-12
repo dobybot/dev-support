@@ -155,7 +155,10 @@ def grade_answer(question: Question, answer: dict | None) -> dict:
         any(option.lower() in text for option in group) for group in question.must_include
     )
     forbidden = any(phrase.lower() in text for phrase in question.must_not)
-    correct = included and not forbidden
+    # คำตอบที่บอกเองว่าหาไม่เจอในเอกสารนับผิด แม้คำจะตรงเฉลย เช่น "ไม่พบ" ไปตรงกับเฉลย "ไม่มี test"
+    # ยกเว้นหมวด stale ซึ่งคำตอบที่ถูกคือของนั้นไม่มีแล้ว
+    gave_up = not answer["found"] and question.category != "stale"
+    correct = included and not forbidden and not gave_up
     return {
         "id": question.id,
         "category": question.category,
@@ -165,9 +168,29 @@ def grade_answer(question: Question, answer: dict | None) -> dict:
     }
 
 
+def measured_commit() -> str:
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--", *readable_files()],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return head + ("-dirty" if dirty else "")
+
+
+def write_results(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def run(args: argparse.Namespace) -> None:
     question_sets = {name: load_questions(Path(path)) for name, path in args.set}
     sessions = []
+    # เขียนผลทุกครั้งที่จบหนึ่ง session รอบที่ล้มกลางทางจึงยังเก็บ session ที่เสร็จแล้วไว้
+    data = {"label": args.label, "commit": measured_commit(), "sessions": sessions}
     with tempfile.TemporaryDirectory(prefix="docs-eval-") as tmp:
         sandbox = Path(tmp)
         build_sandbox(sandbox)
@@ -189,10 +212,17 @@ def run(args: argparse.Namespace) -> None:
                             "grades": [grade_answer(q, by_id.get(q.id)) for q in questions],
                         }
                     )
-    Path(args.out).write_text(
-        json.dumps({"label": args.label, "sessions": sessions}, ensure_ascii=False, indent=1),
-        encoding="utf-8",
-    )
+                    write_results(Path(args.out), data)
+    write_results(Path(args.out), data)
+
+
+def redact(args: argparse.Namespace) -> None:
+    """ตัดคำตอบของชุดที่ระบุ (ชุดปิด) ออก เหลือ grades ตัวเลข และ metadata ไว้ commit ได้"""
+    data = json.loads(Path(args.results).read_text(encoding="utf-8"))
+    for session in data["sessions"]:
+        if session["set"] in args.hide:
+            session["answers"] = None
+    write_results(Path(args.out), data)
 
 
 def rate(grades: list[dict], key: str) -> float:
@@ -243,7 +273,7 @@ def summarize(args: argparse.Namespace) -> None:
                     ),
                 }
             )
-    print(json.dumps({"label": data["label"], "rows": rows}, ensure_ascii=False, indent=1))
+    print(json.dumps({"label": data["label"], "commit": data.get("commit"), "rows": rows}, ensure_ascii=False, indent=1))
 
 
 def main() -> None:
@@ -266,6 +296,11 @@ def main() -> None:
     )
     regrade_parser.add_argument("results")
     regrade_parser.set_defaults(func=regrade)
+    redact_parser = sub.add_parser("redact")
+    redact_parser.add_argument("results")
+    redact_parser.add_argument("--hide", action="append", required=True, metavar="SET")
+    redact_parser.add_argument("--out", required=True)
+    redact_parser.set_defaults(func=redact)
     summary_parser = sub.add_parser("summarize")
     summary_parser.add_argument("results")
     summary_parser.set_defaults(func=summarize)

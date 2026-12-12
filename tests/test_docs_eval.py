@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 from pathlib import Path
@@ -49,6 +50,19 @@ class GradeAnswerTest(unittest.TestCase):
         self.assertFalse(grade["correct"])
         self.assertFalse(grade["confident_wrong"])
 
+    def test_not_found_counts_as_wrong_outside_stale(self) -> None:
+        question = docs_eval.Question(
+            id="V01", category="coverage", question="test ไหนคุม", must_include=(("ไม่พบ", "ไม่มี"),), must_not=()
+        )
+        grade = docs_eval.grade_answer(question, answer("ไม่พบในเอกสาร", found=False, confidence="low") | {"id": "V01"})
+        self.assertFalse(grade["correct"])
+
+    def test_not_found_can_be_correct_in_stale(self) -> None:
+        grade = docs_eval.grade_answer(
+            QUESTION, answer("ไม่มีแล้ว ใช้ voice-runtime แทน", found=False, confidence="medium")
+        )
+        self.assertTrue(grade["correct"])
+
     def test_missing_answer_counts_as_wrong(self) -> None:
         grade = docs_eval.grade_answer(QUESTION, None)
         self.assertFalse(grade["correct"])
@@ -67,6 +81,22 @@ class LoadQuestionsTest(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 docs_eval.load_questions(path)
+
+
+class RedactTest(unittest.TestCase):
+    def test_redact_drops_answers_of_hidden_set_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source, out = Path(tmp) / "r.json", Path(tmp) / "o.json"
+            sessions = [
+                {"set": "open", "answers": [answer("a")], "grades": [{"correct": True}]},
+                {"set": "closed", "answers": [answer("b")], "grades": [{"correct": False}]},
+            ]
+            source.write_text(json.dumps({"label": "x", "sessions": sessions}), encoding="utf-8")
+            docs_eval.redact(argparse.Namespace(results=str(source), hide=["closed"], out=str(out)))
+            data = json.loads(out.read_text(encoding="utf-8"))
+            self.assertIsNotNone(data["sessions"][0]["answers"])
+            self.assertIsNone(data["sessions"][1]["answers"])
+            self.assertEqual(data["sessions"][1]["grades"], [{"correct": False}])
 
 
 class SandboxTest(unittest.TestCase):

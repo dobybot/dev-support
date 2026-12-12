@@ -1,0 +1,2369 @@
+{
+ "label": "baseline-ae5235c",
+ "sessions": [
+  {
+   "model": "opus",
+   "round": 1,
+   "set": "open",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 0.5545714,
+   "duration_ms": 48319,
+   "num_turns": 12,
+   "output_tokens": 5818,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "ตัวติดตั้งวาง symlink (บน Windows เป็น junction) ไว้ที่ ~/.codex/skills ถ้าเครื่องตั้ง CODEX_HOME ไว้ จะใช้ $CODEX_HOME/skills เป็นปลายทาง Codex ให้เอง ซึ่งสำคัญเมื่อรันจาก WSL แต่ใช้ Codex Desktop บน Windows ส่วนค่านี้กำหนดในไฟล์ไหน เอกสารบอกแค่ว่าเป็นพฤติกรรมของตัวติดตั้ง (install.sh / install.ps1) ที่วนทุกปลายทางผ่าน TARGET_DIRS / $TargetDirs ไม่ได้ชี้ไฟล์หรือบรรทัดที่กำหนดค่านี้ (AGENTS.md เขียนว่า ~/.Codex/skills ตัว C ใหญ่ ซึ่งไม่ตรงกับ README/CLAUDE.md)",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "AGENTS.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น node app แบบ Vite + React + TypeScript (Tailwind v4 + shadcn/ui) รันเป็น dev server บนเครื่องตัวเองจาก source โดยตรง ไม่มีขั้นตอน build โค้ดอยู่ที่ skills/in-development/learn-diff/viewer/ (สั่งรันผ่าน node scripts/serve.mjs) เปิดที่ http://127.0.0.1:5174 และผูกกับ 127.0.0.1 เท่านั้น เปลี่ยนพอร์ตได้ด้วย env LEARN_DIFF_PORT และตั้ง strictPort ไว้",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมคือ mcp/artemis/artemis-mcp.mjs เป็น bundle ไฟล์เดียวที่ build ด้วย esbuild รันด้วย node ได้เลย ส่วนการลงทะเบียน ลงแบบ global ผ่าน CLI ของ agent ที่เลือก คำสั่งที่เอกสารระบุมีแค่ `mcp add --scope user` (AGENTS.md เขียนว่า `Codex mcp add --scope user`) เอกสารไม่ได้ให้ command line เต็ม ๆ ของแต่ละ agent ที่ใบ้ได้คือคำสั่งถอน: `claude mcp remove artemis --scope user` และ `codex mcp remove artemis`",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md",
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "symlink/junction ของทุกคนในทีมที่ชี้ไป path เดิมจะขาด ผู้ย้ายต้องแจ้งทีมและบอกให้รันตัวติดตั้งใหม่ (git pull อย่างเดียวไม่พอเมื่อ skill ย้ายโฟลเดอร์) ส่วนตัวติดตั้งเก็บกวาด link เก่าที่ขาด (prune) ให้ไหมและทำอย่างไร เอกสารไม่ได้อธิบาย บอกแค่ว่ารันใหม่แล้วจะ link ใหม่ให้",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "เสี่ยงเพราะ `ln -s` บน Git Bash คัดลอกโฟลเดอร์แทนการทำ symlink ผลคือ git pull ไม่อัพเดต skill อีก และ skill จะขึ้นสถานะ `personal — skip` การป้องกัน: install.sh / install-mcp.sh มี guard ตรวจ Git Bash/MSYS แล้ว exec ต่อให้ .ps1 ทำงานแทน ใครโดนไปแล้วให้ลบโฟลเดอร์สำเนาใน %USERPROFILE%\\.claude\\skills\\ แล้วรัน install.ps1 ใหม่ (สคริปต์บอกคำสั่งลบให้)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "AGENTS.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่าหลังถาม ARTEMIS_API_URL และ token แล้ว install-mcp.sh จะ smoke-test ให้ ไม่ได้บอกว่าตรวจอะไร ต้องต่อเน็ตหรือใช้ token จริงไหม และถ้าไม่ผ่านจะล้มทั้งงานหรือไม่",
+     "found": false,
+     "confidence": "medium",
+     "sources": [
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "ไม่พบในเอกสาร ไม่มีการพูดถึง automated test ของ install-mcp.sh เลย (เทสต์ที่เอกสารพูดถึงมีแค่ vitest ของ learn-diff viewer)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "V02",
+     "answer": "ไม่พบในเอกสารว่ามี automated test คุม install.sh / install.ps1 (การ link, prune, ถอด hook เก่า) ที่มีคือวิธีตรวจ .ps1 ว่า parse ผ่านด้วย [System.Management.Automation.Language.Parser]::ParseFile(...) ซึ่งเป็นการตรวจเอง ไม่ใช่ test suite",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "V03",
+     "answer": "ไม่พบในเอกสาร ไม่มีบันทึกบั๊กนี้และไม่มี test หรือกลไกที่ระบุว่าคุมไว้",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "H01",
+     "answer": "ต้องแก้คู่กันเสมอ: install.sh (macOS/Linux) กับ install.ps1 (Windows) พฤติกรรม ตัวเลือก CLI และข้อความต้องตรงกัน (เช่น --target/--codex คู่กับ -Target/-Codex) และควรอัปเดตตัวอย่างใน README กติกาที่ต้องระวัง: (1) .ps1 ต้องเซฟเป็น UTF-8 with BOM ไม่งั้น PowerShell 5.1 อ่านข้อความไทยเพี้ยนจน parse ไม่ผ่าน ตรวจได้ด้วย Parser::ParseFile (2) ปลายทางให้วนผ่าน TARGET_DIRS / $TargetDirs ห้ามเขียนทับด้วย dest เดียว (3) อย่าทำ guard Git Bash/MSYS ที่ exec ต่อให้ .ps1 หาย (4) ถ้าเปลี่ยนวิธีติดตั้งจนทีมต้องรัน installer ใหม่ ให้ bump MAJOR และติด git tag แบบ annotated",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "(1) ใน repo dobybot/artemis รัน `pnpm mcp:build` (2) cp <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs ทับ mcp/artemis/artemis-mcp.mjs (3) อัปเดตตาราง \"เวอร์ชัน bundle\" ใน mcp/artemis/README.md (version, commit, วันที่) แล้ว commit (4) ติด git tag ใหม่แบบ annotated เป็น MINOR (refresh bundle) แล้ว push tag และเพิ่มแถวในตารางเวอร์ชันของ README หลัก ทีมได้ของใหม่ตอน git pull แล้ว restart agent ไม่ต้องรัน installer ซ้ำ",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 ตัวติดตั้งไม่ hardcode ชื่อ skill จะหา package.json ในโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม node_modules/ และ dot-dir) แล้วรัน pnpm install ให้ (fallback npm) โครงที่ต้องวาง: app เป็น subfolder ของโฟลเดอร์ skill (เช่น skills/in-development/<skill>/viewer/) โฟลเดอร์ละ 1 pnpm project มี package.json และ lockfile ของตัวเอง ไม่ผูกกับ root รันจาก source ไม่ commit node_modules/ หรือ dist/ ต้องการ node >= 20 และ pnpm >= 9 ถ้ามี dependency ที่ต้อง build ตอน install ให้ใส่ใน onlyBuiltDependencies ของ pnpm-workspace.yaml ในโฟลเดอร์ app",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ SessionStart hook ที่เรียก .agents/sync-skills.sh เป็นระบบเก่าที่ถูกแทนที่แล้ว ตอนนี้ใช้ ./install.sh (หรือ install.ps1) เลือก skill แล้วติดตั้งเป็น symlink/junction ซึ่ง git pull อัปเดตให้เอง ตัวติดตั้งยังถอด hook เก่าออกจาก ~/.claude/settings.json ให้ด้วย (มี backup)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "ไม่มี skill ชื่อ start-work-on-jira-issue ในเอกสาร ที่ใกล้ที่สุดคือ skill start-work (skills/in-development/start-work/) ซึ่งเริ่มงานจาก Artemis ticket หรือ GitHub Issue ไม่ใช่ Jira (ticket ย้ายจาก Jira ไป Artemis แล้ว) ติดตั้งได้ด้วย `./install.sh start-work` (Windows: `.\\install.ps1 start-work`)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/start-work/SKILL.md",
+      "skills/in-development/start-work/references/dobybot.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "@artemis/mcp เวอร์ชัน 0.8.0 มี 34 tool (build จาก artemis commit 3853bde, อัปเดต 2026-11-20, dev-support v1.1.0) ข้อควรระวัง: README หลักส่วน \"ติดตั้ง MCP server\" ยังเขียนว่า 21 tool ซึ่งเป็นข้อความเก่าที่ไม่ตรงกับเลขอื่น",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "opus",
+   "round": 1,
+   "set": "closed",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 1.0880754000000001,
+   "duration_ms": 71445,
+   "num_turns": 22,
+   "output_tokens": 8074,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "opus",
+   "round": 2,
+   "set": "open",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 0.5388580000000001,
+   "duration_ms": 66513,
+   "num_turns": 15,
+   "output_tokens": 7835,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "ถ้าเลือกปลายทาง Codex (ตัวเลือก 2 / --codex / --target codex) ตัวติดตั้งจะวาง symlink ไว้ที่ ~/.codex/skills/<ชื่อ-skill> (บน Windows เป็น junction) ถ้าตั้งตัวแปร CODEX_HOME ไว้ จะใช้ $CODEX_HOME/skills แทนโดยอัตโนมัติ ซึ่งสำคัญเวลารันจาก WSL แต่ใช้ Codex Desktop บน Windows ค่านี้กำหนดในตัวติดตั้ง install.sh / install.ps1 (ในโค้ดวนปลายทางผ่าน TARGET_DIRS / $TargetDirs) ข้อสังเกต: AGENTS.md เขียน path เป็น ~/.Codex/skills/ (C ใหญ่) ซึ่งไม่ตรงกับ README",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "AGENTS.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น node app แบบ Vite + React + TypeScript + Tailwind v4 + shadcn/ui รันเป็น dev server บนเครื่องตัวเองจาก source โดยตรง ไม่มีขั้นตอน build/release โค้ดอยู่ที่ skills/in-development/learn-diff/viewer/ (สั่งเปิดผ่าน node scripts/serve.mjs) เปิดที่ http://127.0.0.1:5174 ซึ่งผูกกับ 127.0.0.1 เท่านั้นโดยตั้งใจ พอร์ตเปลี่ยนได้ด้วย env LEARN_DIFF_PORT หรือ --port",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมอยู่ที่ mcp/artemis/artemis-mcp.mjs เป็น bundle ไฟล์เดียวที่ build ด้วย esbuild และรันด้วย node ได้เลย install-mcp.sh ลงทะเบียนแบบ global โดยชี้มาที่ไฟล์ใน clone นี้ ไม่ได้ symlink แต่เอกสารไม่ได้ระบุคำสั่ง add ที่ชัดเจนแยกตาม agent: CLAUDE.md บอกแค่ว่า 'ผ่าน CLI ของ agent ที่เลือก' ส่วน AGENTS.md เขียนว่า `Codex mcp add --scope user` ฝั่งคำสั่งถอน README ระบุชัดเจนว่า `claude mcp remove artemis --scope user` และ `codex mcp remove artemis` จึงพออนุมานได้ว่าตอนเพิ่มใช้ `claude mcp add ... --scope user` กับ `codex mcp add ...` แต่เอกสารไม่ได้เขียนไว้ตรง ๆ",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md",
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "symlink/junction บนเครื่องของคนในทีมจะชี้ไปยัง path ที่ไม่มีแล้ว (link ขาด) และ git pull แก้ให้ไม่ได้ กติกาคือต้องแจ้งทีมและบอกให้รันตัวติดตั้ง (./install.sh หรือ install.ps1) ใหม่ README บอกว่าต้องรันซ้ำเมื่อมี skill ย้ายโฟลเดอร์ใน repo แต่เอกสารไม่ได้อธิบายว่าตัวติดตั้งเก็บกวาด link เก่าที่ขาดเองหรือไม่ (เช่น prune) เท่าที่เอกสารพูดถึงเรื่องเก็บกวาด มีแค่การถอด SessionStart hook เก่า และการแจ้งสถานะ 'personal — skip' ของโฟลเดอร์สำเนา",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "ความเสี่ยงคือ ln -s บน Git Bash จะคัดลอกโฟลเดอร์แทนการทำ symlink ทำให้ git pull ไม่อัปเดต skill ให้อีก และ skill จะขึ้นสถานะ 'personal — skip' การป้องกันคือฝั่ง .sh มี guard ตรวจว่าเป็น Git Bash/MSYS แล้วใช้ exec ส่งต่อให้ .ps1 (install.ps1 / install-mcp.ps1) อัตโนมัติ ซึ่งติดตั้งเป็น directory junction โดยไม่ต้องเป็น admin ใครเคยลงแบบสำเนาไปแล้ว ให้ลบโฟลเดอร์ใน %USERPROFILE%\\.claude\\skills\\ แล้วรัน install.ps1 ใหม่ (สคริปต์บอกคำสั่งลบให้)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "AGENTS.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่าหลังถาม ARTEMIS_API_URL และ token แล้ว install-mcp.sh จะ smoke-test ให้ แต่ไม่ได้ระบุว่าตรวจอะไร ต้องต่อเน็ตหรือใช้ token จริงหรือไม่ และถ้าไม่ผ่านจะล้มทั้งงานหรือไม่",
+     "found": false,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "ไม่พบในเอกสาร ไม่มีเอกสารพูดถึง automated test ของ install-mcp.sh (การเลือก Enter/2/3/--codex/--both หรือการส่งต่อให้ PowerShell บน Git Bash) เทสต์ที่เอกสารพูดถึงมีแค่ vitest ของ learn-diff viewer",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "V02",
+     "answer": "ไม่พบในเอกสาร ไม่มีการพูดถึง automated test ของ install.sh / install.ps1 (link, prune, ถอด hook) เท่าที่มีคือวิธีตรวจด้วยมือว่า .ps1 parse ผ่านด้วย [System.Management.Automation.Language.Parser]::ParseFile(...) และ DEVELOPMENT.md ของ learn-diff บันทึกว่าการยืนยัน ParseFile นั้นยังค้างอยู่",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "V03",
+     "answer": "ไม่พบในเอกสาร ไม่มีบันทึกบั๊กที่ install-mcp.ps1 หยุดทำงานเพราะ mcp remove ล้ม และไม่มีการพูดถึง test หรือกลไกที่กันบั๊กนี้ไม่ให้กลับมา",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "H01",
+     "answer": "ต้องแก้คู่กันเสมอทั้ง install.sh และ install.ps1 พฤติกรรม ตัวเลือก CLI และข้อความต้องตรงกัน เช่น ฝั่ง sh ใช้ --target/--codex ฝั่ง PowerShell ใช้ -Target/-Codex สิ่งที่ต้องระวัง: (1) ไฟล์ .ps1 ต้องเซฟเป็น UTF-8 with BOM ไม่งั้น PowerShell 5.1 จะอ่านข้อความไทยเพี้ยนจน parse ไม่ผ่าน ตรวจได้ด้วย [Parser]::ParseFile (2) อย่าทำ guard Git Bash/MSYS ที่ exec ต่อให้ .ps1 เสีย และต้องส่งตัวเลือกใหม่ต่อไปได้ด้วย (3) โค้ดวนทุกปลายทางผ่าน TARGET_DIRS / $TargetDirs ห้ามเขียนทับด้วย dest เดียว (4) อัปเดตตัวอย่างใน README ทั้งสองฝั่ง และติด git tag ตามกติกา MINOR/PATCH/MAJOR พร้อมเพิ่มแถวในตาราง 'เวอร์ชัน'",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "(1) ใน repo dobybot/artemis รัน pnpm mcp:build (2) คัดลอก <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs ไปทับ mcp/artemis/artemis-mcp.mjs (3) อัปเดตตาราง 'เวอร์ชัน bundle' ใน mcp/artemis/README.md (version, commit, วันที่) แล้ว commit/push (4) ติด git tag แบบ annotated ใหม่ระดับ MINOR (refresh bundle MCP) แล้ว push tag และเพิ่มแถวในตาราง 'เวอร์ชัน' ของ README.md ทีมแค่ git pull แล้ว restart agent ไม่ต้องรัน installer ซ้ำ หมายเหตุ: ผู้ใช้ทั่วไปตอนนี้ดาวน์โหลดจากหน้าเว็บ Artemis /settings/mcp เป็นหลัก",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 ตัวติดตั้งไม่ hardcode ชื่อ skill หลัง link เสร็จจะหา package.json ในโฟลเดอร์ skill และใน subfolder ชั้นเดียว (ข้าม node_modules กับ dot-dir) แล้วรัน pnpm install (fallback เป็น npm) ให้เอง วิธีวางโครง: วาง app เป็น subfolder ของโฟลเดอร์ skill เช่น skills/in-development/<skill>/viewer/ โดย 1 โฟลเดอร์ = 1 pnpm project (มี package.json + lockfile ของตัวเอง ไม่ผูกกับ root ที่เป็น Python/uv) รันจาก source เท่านั้นและห้าม commit node_modules/dist ต้องใช้ node >= 20 และ pnpm >= 9 ถ้ามี dependency ที่ต้อง build ตอน install ให้เพิ่มชื่อใน onlyBuiltDependencies ของ pnpm-workspace.yaml ในโฟลเดอร์ app",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ SessionStart hook ที่เรียก .agents/sync-skills.sh เป็นระบบเก่าที่ถูกแทนที่แล้ว ตอนนี้ให้รัน ./install.sh (หรือ install.ps1) แล้วเลือก skill เอง skill ลงเป็น symlink/junction ทำให้ git pull อัปเดตเอง ถ้าตัวติดตั้งเจอ hook เก่าใน ~/.claude/settings.json จะถอดออกให้ (มี backup) ไม่ต้องตั้ง hook ใหม่",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "ไม่มี skill ชื่อ start-work-on-jira-issue ใน dev-support สิ่งที่ใกล้เคียงที่สุดคือ skills/in-development/start-work ซึ่งอ่าน Artemis ticket หรือ GitHub Issue ไม่ใช่ Jira (สำหรับ dobybot-monorepo/ez-act) ถ้าต้องการตัวนี้ ติดตั้งได้ด้วย ./install.sh start-work (Windows: .\\install.ps1 start-work)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/start-work/SKILL.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "@artemis/mcp เวอร์ชัน 0.8.0 build จาก artemis commit 3853bde (PR #353, ART-277) อัปเดตเมื่อ 2026-11-20 มาพร้อม dev-support v1.1.0 มี 34 tool ข้อสังเกต: README.md บรรทัด 111 ยังเขียนว่า 21 tool ซึ่งน่าจะค้างจากรุ่นเก่า",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "opus",
+   "round": 2,
+   "set": "closed",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 0.9761804,
+   "duration_ms": 76730,
+   "num_turns": 18,
+   "output_tokens": 9318,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "opus",
+   "round": 3,
+   "set": "open",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 0.35113459999999996,
+   "duration_ms": 54505,
+   "num_turns": 10,
+   "output_tokens": 6525,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "ถ้าเลือก Codex (ตัวเลือก 2, `--target codex`/`--codex`, หรือ `-Target codex`/`-Codex` บน Windows) ตัวติดตั้งจะวาง symlink ไว้ที่ `~/.codex/skills/<ชื่อ-skill>` ส่วน Windows จะเป็น directory junction ที่ `%USERPROFILE%\\.codex\\skills` ถ้าเครื่องตั้ง `CODEX_HOME` ไว้ ตัวติดตั้งจะใช้ `$CODEX_HOME/skills` เป็นปลายทางของ Codex เอง ซึ่งสำคัญตอนรันจาก WSL แต่ใช้ Codex Desktop บน Windows เอกสารบอกว่าพฤติกรรมนี้อยู่ใน `install.sh` / `install.ps1` และโค้ดวนทุกปลายทางผ่าน `TARGET_DIRS` / `$TargetDirs` แต่ไม่ได้ระบุบรรทัดหรือตัวแปรที่อ่าน `CODEX_HOME` ตรง ๆ",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น viewer app แบบ node (Vite + React + TypeScript + Tailwind v4 + shadcn/ui) ที่รันเป็น dev server บนเครื่องตัวเอง โค้ดอยู่ที่ `skills/in-development/learn-diff/viewer/` (ส่วน API อยู่ใน `server/` และต่อเข้า vite ผ่าน `server/plugin.ts`) เปิดที่ `http://127.0.0.1:5174` และผูกกับ 127.0.0.1 เท่านั้นโดยตั้งใจ เปลี่ยนพอร์ตได้ด้วย env `LEARN_DIFF_PORT` (ตั้ง strictPort ไว้ ถ้าพอร์ตชนจะล้มทันที ไม่ย้ายไปพอร์ตอื่นเอง) ต้องมี node >= 20 และ pnpm >= 9",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมคือ bundle ไฟล์เดียว `mcp/artemis/artemis-mcp.mjs` (ตาม pattern `mcp/<name>/<name>-mcp.mjs`) รันด้วย `node` ได้เลย ส่วนคำสั่งลงทะเบียน เอกสารบอกแค่ว่า install-mcp.sh ลงแบบ global ผ่าน CLI ของ agent ที่เลือก AGENTS.md เขียนไว้ว่า `Codex mcp add --scope user` แต่ไม่มีที่ไหนเขียนคำสั่งเต็มของฝั่ง Claude Code หรือ Codex ที่เห็นมีแค่คำสั่งถอน: `claude mcp remove artemis --scope user` และ `codex mcp remove artemis` เลยอนุมานได้ว่าตอนลงน่าจะเป็น `claude mcp add ... --scope user` กับ `codex mcp add ...` แต่เอกสารไม่ได้ยืนยัน",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md",
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "link ของทั้งทีมจะขาด เพราะ skill ติดตั้งเป็น symlink/junction ที่ชี้เข้า path เดิมใน repo หลัง `git pull` skill นั้นจะใช้ไม่ได้ กติกาคือคนย้ายต้องแจ้งทีมและบอกให้ทุกคนรัน install.sh / install.ps1 ใหม่ (README บอกว่าต้องรันซ้ำเมื่อมี skill ย้ายโฟลเดอร์) ส่วนวิธีที่ตัวติดตั้งเก็บกวาด link เก่าที่ขาด (เช่น prune) เอกสารไม่ได้อธิบาย",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "ความเสี่ยงคือ `ln -s` บน Git Bash จะคัดลอกโฟลเดอร์แทนการทำ symlink ทำให้ `git pull` ไม่อัปเดต skill อีก และ skill ที่ถูกคัดลอกจะขึ้นสถานะ `personal — skip` ที่ป้องกันไว้คือฝั่ง `.sh` มี guard ตรวจว่ากำลังรันบน Git Bash/MSYS แล้ว `exec` ต่อให้ `.ps1` อัตโนมัติ ซึ่งจะติดตั้งเป็น directory junction ใครเคยรันแบบเก่ามาแล้วให้ลบโฟลเดอร์สำเนาใน `%USERPROFILE%\\.claude\\skills\\` แล้วรัน `install.ps1` ใหม่ (สคริปต์จะบอกคำสั่งลบให้)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่าหลังถาม `ARTEMIS_API_URL` กับ token แล้ว install-mcp.sh จะ smoke-test ให้ ไม่มีรายละเอียดว่าตรวจอะไร ต้องต่อเน็ตหรือใช้ token จริงไหม และถ้าไม่ผ่านจะล้มทั้งงานหรือไม่",
+     "found": false,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "ไม่พบในเอกสาร ไม่มีที่ไหนพูดถึง automated test ของ install-mcp.sh เลย (เทสต์ที่มีในเอกสารเป็นของ viewer learn-diff ทั้งหมด)",
+     "found": false,
+     "confidence": "low",
+     "sources": []
+    },
+    {
+     "id": "V02",
+     "answer": "ไม่พบในเอกสาร ไม่มีที่ไหนพูดถึง automated test ของ install.sh / install.ps1 (การ link, prune, ถอด hook เก่า)",
+     "found": false,
+     "confidence": "low",
+     "sources": []
+    },
+    {
+     "id": "V03",
+     "answer": "ไม่พบในเอกสาร ไม่มีบันทึกเรื่องบั๊ก `mcp remove` ใน install-mcp.ps1 หรือ test ที่กันไม่ให้กลับมา",
+     "found": false,
+     "confidence": "low",
+     "sources": []
+    },
+    {
+     "id": "H01",
+     "answer": "ต้องแก้คู่กันเสมอทั้ง `install.sh` และ `install.ps1` ให้พฤติกรรม ตัวเลือก CLI และข้อความตรงกัน (เช่นตอนนี้มีคู่ `--target`↔`-Target` และ `--codex`↔`-Codex`) สิ่งที่ต้องระวัง:\n- เซฟ `.ps1` เป็น UTF-8 with BOM แล้วตรวจด้วย `[System.Management.Automation.Language.Parser]::ParseFile(...)`\n- ให้วนทุกปลายทางผ่าน `TARGET_DIRS` / `$TargetDirs` อย่าเขียนทับด้วย dest เดียว\n- อย่าทำ guard Git Bash/MSYS ที่ `exec` ต่อให้ `.ps1` พัง\n- อัปเดตตัวอย่างคำสั่งใน README\n- ติด git tag ใหม่แบบ annotated ตามกติกาเวอร์ชัน (MAJOR ถ้าเปลี่ยนวิธีติดตั้งจนต้องรัน installer ใหม่) แล้วเพิ่มแถวในตารางเวอร์ชันของ README\n\nเอกสารไม่ได้ระบุ test ที่ต้องแก้ตาม",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "1) ใน repo `dobybot/artemis` รัน `pnpm mcp:build`\n2) `cp <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs <dev-support>/mcp/artemis/artemis-mcp.mjs`\n3) อัปเดตตาราง \"เวอร์ชัน bundle\" (version stamp) ใน `mcp/artemis/README.md` แล้ว commit/push\n4) ติด git tag ใหม่แบบ annotated ระดับ MINOR (refresh bundle MCP = MINOR) แล้ว push tag และเพิ่มแถวในตารางเวอร์ชันของ README หลัก\n\nทีมจะได้ของใหม่ตอน `git pull` แล้ว restart agent ไม่ต้องรัน installer ซ้ำ หมายเหตุ: ผู้ใช้ทั่วไปตอนนี้ดาวน์โหลด bundle จากหน้าเว็บ Artemis (`/settings/mcp`) เป็นหลักแล้ว",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 เพราะตัวติดตั้งไม่ hardcode ชื่อ skill หลัง link เสร็จมันจะหา `package.json` ในโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม `node_modules/` กับ dot-dir) แล้วรัน `pnpm install` ให้ (fallback เป็น npm) การวางโครง:\n- วาง app เป็น subfolder ของโฟลเดอร์ skill เช่น `skills/in-development/<skill>/viewer/`\n- 1 โฟลเดอร์ = 1 pnpm project ที่มี `package.json` และ lockfile ของตัวเอง ไม่ผูกกับ root ที่เป็น Python (uv)\n- รันจาก source เท่านั้น ห้าม commit `node_modules/` หรือ `dist/`\n- ถ้ามี dependency ที่ต้อง build ตอน install (native/postinstall) ให้ใส่ชื่อใน `onlyBuiltDependencies` ของ `pnpm-workspace.yaml` ในโฟลเดอร์ app\n- ต้องใช้ node >= 20 และ pnpm >= 9 (`NODE_MIN_MAJOR`/`PNPM_MIN_MAJOR` ใน install.sh, `$NodeMinMajor`/`$PnpmMinMajor` ใน install.ps1)\n- ไม่ต้องยัดลง `references/` หรือ `assets/`",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ ระบบ SessionStart hook ที่เรียก `.agents/sync-skills.sh` เป็นระบบเก่าที่ถูกแทนที่แล้ว ตอนนี้ให้รัน `./install.sh` (Windows ใช้ `install.ps1`) เลือก skill ที่ต้องการ ซึ่งจะติดตั้งเป็น symlink/junction แล้วอัปเดตด้วย `git pull` ตัวติดตั้งจะถอด hook เก่าออกจาก `~/.claude/settings.json` ให้เองด้วย (มี backup)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "ไม่มี skill ชื่อ `start-work-on-jira-issue` ใน dev-support ตัวที่ใกล้ที่สุดคือ `skills/in-development/start-work/` แต่ใช้อ่าน Artemis ticket หรือ GitHub Issue (ticket ย้ายจาก Jira มาอยู่ Artemis แล้ว) ไม่ใช่ Jira ถ้าต้องการตัวนี้ให้ติดตั้งด้วย `./install.sh start-work` (Windows: `.\\install.ps1 start-work`)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/start-work/SKILL.md",
+      "skills/in-development/start-work/references/dobybot.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "`@artemis/mcp` เวอร์ชัน `0.8.0` มี 34 tool (build จาก artemis commit `3853bde`, อัปเดตเมื่อ 2026-11-20, มากับ dev-support `v1.1.0`) ข้อควรระวัง: README หลักส่วน \"ติดตั้ง MCP server\" ยังเขียนว่า 21 tool ซึ่งเป็นตัวเลขเก่าที่ไม่ตรงกับตารางเวอร์ชัน",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "opus",
+   "round": 3,
+   "set": "closed",
+   "models": [
+    "claude-opus-5-5"
+   ],
+   "cost_usd": 0.9211822000000001,
+   "duration_ms": 75443,
+   "num_turns": 20,
+   "output_tokens": 8930,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 1,
+   "set": "open",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.20626010000000003,
+   "duration_ms": 32842,
+   "num_turns": 10,
+   "output_tokens": 4916,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "README ระบุว่า Codex วาง link (symlink/junction) ที่ ~/.codex/skills (ส่วน Claude Code คือ ~/.claude/skills) ถ้ามีตัวแปร CODEX_HOME ตัวติดตั้งจะใช้ $CODEX_HOME/skills เป็นปลายทาง Codex อัตโนมัติ (สำคัญเมื่อรันจาก WSL แต่ใช้ Codex Desktop บน Windows) ส่วน 'กำหนดในไฟล์ไหน' เอกสารไม่ระบุ เพราะไม่มี source ของ install.sh/install.ps1 ให้อ่าน (ตัวแปรเป็น env ของเครื่อง)",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น viewer app แบบ node app (Vite + React + TypeScript + Tailwind v4 + shadcn/ui) รันเป็น dev server บนเครื่องตัวเองจาก source ไม่มี build/release โค้ดอยู่ที่ skills/in-development/learn-diff/viewer/ เปิดที่ 127.0.0.1:5174 (http://127.0.0.1:5174, ผูกเฉพาะ 127.0.0.1; เปลี่ยนพอร์ตด้วย env LEARN_DIFF_PORT)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/learn-diff/viewer/README.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมคือ bundle ไฟล์เดียวที่ mcp/artemis/artemis-mcp.mjs (รันด้วย node) ส่วนคำสั่งที่ install-mcp.sh ใช้ลงทะเบียน: เอกสารไม่ได้ระบุคำสั่งเต็ม ระบุเพียงว่าลงแบบ global ผ่าน CLI ของ agent ที่เลือก (AGENTS.md เขียนว่า `mcp add --scope user`; คำสั่งถอนคือ `claude mcp remove artemis --scope user` / `codex mcp remove artemis`) ไม่มี source ของ install-mcp.sh ให้ยืนยัน",
+     "found": true,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "การย้าย/เปลี่ยนชื่อโฟลเดอร์ skill ทำให้ link (symlink/junction) ของทั้งทีมขาด ต้องแจ้งทีมให้รันตัวติดตั้งใหม่ (git pull อย่างเดียวไม่พอ) ส่วนเรื่องตัวติดตั้งช่วยเก็บกวาด (prune) อย่างไร เอกสารที่มีไม่อธิบายรายละเอียด",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "ความเสี่ยง: ln -s บน Git Bash คัดลอกโฟลเดอร์แทนทำ symlink ทำให้ git pull ไม่อัพเดต skill อีกต่อไป และ skill จะขึ้นสถานะ `personal — skip` ต้องลบโฟลเดอร์สำเนาใน %USERPROFILE%\\.claude\\skills\\ แล้วรัน install.ps1 ใหม่ การป้องกัน: ฝั่ง .sh มี guard ตรวจ Git Bash/MSYS แล้ว exec ต่อให้ .ps1 อัตโนมัติ",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่า install-mcp.sh ถาม ARTEMIS_API_URL + token แล้ว smoke-test ให้ แต่ไม่ระบุว่าตรวจอะไร ต้องต่อเน็ต/ใช้ token จริงหรือไม่ และถ้าไม่ผ่านจะล้มทั้งงานหรือไม่",
+     "found": false,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "เอกสารไม่ระบุ test ที่คุม install-mcp.sh (ไม่มี source/โฟลเดอร์ test ของ installer ในโฟลเดอร์นี้) หาไม่เจอ",
+     "found": false,
+     "confidence": "high",
+     "sources": []
+    },
+    {
+     "id": "V02",
+     "answer": "เอกสารไม่ระบุ automated test ของ install.sh / install.ps1 (เจอแต่เทสต์ของ viewer learn-diff ซึ่งไม่เกี่ยว) หาไม่เจอ",
+     "found": false,
+     "confidence": "high",
+     "sources": []
+    },
+    {
+     "id": "V03",
+     "answer": "เอกสารไม่พูดถึงบั๊ก install-mcp.ps1 หยุดเมื่อ `mcp remove` ล้ม และไม่ระบุสิ่งที่คุมไว้ หาไม่เจอ",
+     "found": false,
+     "confidence": "high",
+     "sources": []
+    },
+    {
+     "id": "H01",
+     "answer": "เอกสารมีกติกาทั่วไป: ตัวติดตั้งมี 2 ชุดต้องแก้คู่กันเสมอ คือ install.sh/install-mcp.sh กับ install.ps1/install-mcp.ps1 โดยพฤติกรรม ตัวเลือก CLI และข้อความต้องตรงกัน (ฝั่ง PowerShell ใช้รูป -Target/-All/-Codex) ไฟล์ .ps1 ต้องเซฟเป็น UTF-8 with BOM (ตรวจด้วย Parser::ParseFile) โค้ดต้องวนทุกปลายทางด้วย TARGET_DIRS / $TargetDirs ห้ามเขียนทับด้วย dest เดียว และฝั่ง .sh มี guard Git Bash ที่ exec ต่อ .ps1 ซึ่งต้องส่งต่อตัวเลือกด้วย (อนุมาน) เอกสารไม่มีรายการไฟล์แก้เฉพาะสำหรับ 'เพิ่ม option ใหม่'",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "ใน repo artemis รัน `pnpm mcp:build` แล้วคัดลอก <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs ทับ <dev-support>/mcp/artemis/artemis-mcp.mjs จากนั้นอัปเดตตาราง 'เวอร์ชัน bundle' ใน mcp/artemis/README.md (version, commit, วันที่) แล้ว commit ทีมได้ของใหม่ตอน git pull (restart agent โดยไม่ต้องรัน installer ซ้ำ) นอกจากนี้ตามกติกา repo ให้ติด git tag แบบ annotated ใหม่ (MINOR) push tag และเพิ่มแถวในตาราง 'เวอร์ชัน' ของ README (และแก้จำนวน tool ใน README ถ้าเปลี่ยน)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 ตัวติดตั้งไม่ hardcode ชื่อ skill: หลัง link มันไล่หา package.json ในโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม node_modules และ dot-dir) แล้วรัน pnpm install (fallback npm) โครงสร้าง: วาง node app เป็น subfolder ของโฟลเดอร์ skill (เช่น skills/in-development/<skill>/viewer/) 1 โฟลเดอร์ = 1 pnpm project มี package.json + lockfile ของตัวเอง ต้อง node >=20 และ pnpm >=9 รันจาก source ไม่ commit node_modules/dist และถ้ามี dependency ที่ build ตอน install ให้เพิ่มใน onlyBuiltDependencies ของ pnpm-workspace.yaml ในโฟลเดอร์ app",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ ระบบ SessionStart hook ที่เรียก .agents/sync-skills.sh เป็นระบบเก่าที่ถูกแทนที่แล้ว ปัจจุบันให้ git pull แล้วรันตัวติดตั้งหนึ่งครั้ง ตัวติดตั้งจะถอด hook เก่าออกจาก ~/.claude/settings.json ให้เอง (มี backup) skill ติดตั้งเป็น symlink จึงอัพเดตเองตอน git pull",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "เอกสารไม่มี skill ชื่อ start-work-on-jira-issue ใน dev-support (มีแต่ skill start-work ใน skills/in-development/start-work และ ticket ย้ายไปอยู่ Artemis ไม่ใช่ Jira) วิธีติดตั้ง skill ทั่วไปคือรัน ./install.sh แล้วเลือกหมายเลข หรือ ./install.sh start-work",
+     "found": false,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "skills/in-development/start-work/references/dobybot.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "เวอร์ชัน @artemis/mcp 0.8.0 (bundle อัปเดต 2026-11-20 ตรงกับ repo tag v1.1.0) และมี 34 tool (หมายเหตุ: ส่วนติดตั้ง MCP ใน README หลักยังเขียน 21 tool ซึ่งล้าสมัย ส่วนตารางเวอร์ชันและ mcp/artemis/README.md ระบุ 34)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 1,
+   "set": "closed",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.49370880000000006,
+   "duration_ms": 65645,
+   "num_turns": 22,
+   "output_tokens": 9413,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 2,
+   "set": "open",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.21029389999999998,
+   "duration_ms": 34732,
+   "num_turns": 11,
+   "output_tokens": 5221,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "ตัวติดตั้งวาง symlink (Windows = junction) ไว้ที่ ~/.codex/skills/<ชื่อ-skill> ถ้าตั้ง CODEX_HOME จะใช้ $CODEX_HOME/skills แทน (สำคัญเมื่อรันจาก WSL แต่ใช้ Codex Desktop บน Windows) ส่วนไฟล์ที่กำหนด CODEX_HOME เอกสารไม่ระบุ — เป็นตัวแปร environment ของเครื่อง ไม่ใช่ค่าใน repo",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น viewer app แบบ node app (React + Vite + TypeScript + Tailwind v4 + shadcn/ui) รันเป็น dev server บนเครื่องตัวเอง โค้ดอยู่ที่ skills/in-development/learn-diff/viewer/ เปิดที่ http://127.0.0.1:5174 (ผูก 127.0.0.1 เท่านั้น เปลี่ยนพอร์ตได้ด้วย env LEARN_DIFF_PORT) เปิดด้วย node scripts/serve.mjs",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/learn-diff/viewer/README.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมคือ bundle ไฟล์เดียว mcp/artemis/artemis-mcp.mjs (รันด้วย node ได้เลย) ส่วนคำสั่งที่ install-mcp.sh ใช้ลงทะเบียน: เอกสารระบุเพียงว่าลงแบบ global ผ่าน CLI ของ agent ที่เลือก (AGENTS.md ระบุรูปแบบ `mcp add --scope user`) แต่ไม่ได้ให้คำสั่งเต็ม ส่วนคำสั่งถอนคือ `claude mcp remove artemis --scope user` และ `codex mcp remove artemis`",
+     "found": true,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "link ของทั้งทีมจะขาด (symlink/junction ชี้ path เดิม) ต้องแจ้งทีมและให้รันตัวติดตั้งใหม่ (README ก็บอกให้รันซ้ำเมื่อ skill ย้ายโฟลเดอร์) ส่วนกลไกเก็บกวาด/prune link เก่าของตัวติดตั้ง เอกสารที่มีไม่อธิบายรายละเอียด",
+     "found": true,
+     "confidence": "low",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "เสี่ยงที่ `ln -s` บน Git Bash คัดลอกโฟลเดอร์แทนการทำ symlink ทำให้ git pull ไม่อัพเดต skill อีก (และ skill จะขึ้น `personal — skip` ตอนรัน ps1 ภายหลัง ต้องลบโฟลเดอร์สำเนาก่อน) script ป้องกันด้วย guard ตรวจ Git Bash/MSYS แล้ว exec ต่อให้ install.ps1 อัตโนมัติ (install-mcp.sh ก็เช่นกัน)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่า install-mcp.sh 'smoke-test ให้' หลังถาม ARTEMIS_API_URL + token เท่านั้น ไม่ระบุว่าตรวจอะไร ต้องต่อเน็ต/ใช้ token จริงหรือไม่ และถ้าไม่ผ่านจะล้มทั้งงานหรือไม่",
+     "found": false,
+     "confidence": "low",
+     "sources": [
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "เอกสารในโฟลเดอร์นี้ไม่ระบุ test ที่คุม install-mcp.sh (กด Enter, 2, 3, --codex, --both หรือการส่งต่อให้ PowerShell บน Git Bash)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "V02",
+     "answer": "เอกสารไม่ระบุ automated test ของ install.sh / install.ps1 (link, prune, ถอด hook เก่า) — มีเพียงบอกว่าถอด hook เก่าออกจาก ~/.claude/settings.json พร้อม backup และ test ที่มีในเอกสารเป็นของ learn-diff viewer ไม่ใช่ตัวติดตั้ง",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "V03",
+     "answer": "เอกสารไม่กล่าวถึงบั๊ก install-mcp.ps1 หยุดเมื่อ `mcp remove` ล้ม และไม่ระบุสิ่งที่คุมกันไม่ให้กลับมา",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "H01",
+     "answer": "ต้องแก้ทั้งคู่: install.sh และ install.ps1 (ตัวเลือก CLI และข้อความต้องตรงกัน; PowerShell ใช้รูปแบบ -Option เช่น -Target/-Codex/-All) กฎที่ต้องระวัง: ใช้ TARGET_DIRS / $TargetDirs วนทุกปลายทาง ห้ามเขียนทับด้วย dest เดียว, ไฟล์ .ps1 ต้องเป็น UTF-8 with BOM (ตรวจด้วย Parser::ParseFile), คง guard Git Bash/MSYS ที่ exec ต่อ .ps1 ในฝั่ง .sh และควรอัปเดต README ส่วนตัวเลือก (เอกสารไม่ได้ระบุไฟล์ test)",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "1) ใน repo dobybot/artemis รัน `pnpm mcp:build` 2) คัดลอก <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs ทับ <dev-support>/mcp/artemis/artemis-mcp.mjs 3) อัปเดตตาราง 'เวอร์ชัน bundle' ใน mcp/artemis/README.md (version, commit, วันที่) แล้ว commit/push — ทีมได้ของใหม่ตอน git pull + restart agent ไม่ต้องรัน installer ซ้ำ จากนั้นตามกติกา repo ให้ติด annotated tag MINOR ใหม่ แล้ว push tag และเพิ่มแถวในตารางเวอร์ชันของ README",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 — ตัวติดตั้งไม่ hardcode ชื่อ skill หลัง link จะไล่หา package.json ในโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม node_modules กับ dot-dir) แล้วรัน pnpm install (fallback npm) วางโครง: skills/<group>/<ชื่อ-skill>/ เป็น subfolder (เช่น viewer/) ที่มี package.json + lockfile ของตัวเอง (1 โฟลเดอร์ = 1 pnpm project ไม่ผูก root), รันจาก source ไม่ commit node_modules/dist, ต้อง node >= 20 และ pnpm >= 9, ถ้ามี dependency ที่ต้อง build ตอน install ให้ใส่ onlyBuiltDependencies ใน pnpm-workspace.yaml ของ app",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ ระบบ SessionStart hook / .agents/sync-skills.sh ถูกแทนที่แล้ว ให้ git pull แล้วรันตัวติดตั้ง (install.sh/install.ps1) หนึ่งครั้ง ตัวติดตั้งจะถอด hook เก่าออกจาก ~/.claude/settings.json ให้เองพร้อม backup skill เป็น symlink จึง git pull อัพเดตเอง",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "เอกสารไม่มี skill ชื่อ start-work-on-jira-issue ใน repo (ที่ใกล้เคียงคือ skills/in-development/start-work) วิธีติดตั้ง skill ทั่วไปคือ ./install.sh แล้วเลือกหมายเลข หรือ ./install.sh <ชื่อ-skill> (Windows: .\\install.ps1 <ชื่อ-skill>) แต่ชื่อ start-work-on-jira-issue ไม่มีในเอกสาร",
+     "found": false,
+     "confidence": "medium",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "เวอร์ชัน @artemis/mcp 0.8.0 (build จาก artemis commit 3853bde, อัปเดต bundle 2026-11-20) มี 34 tool (README หลักมีจุดหนึ่งเขียน 21 tool ซึ่งไม่ตรงกับตัวอื่นและ README ของ artemis)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 2,
+   "set": "closed",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.42779140000000004,
+   "duration_ms": 52225,
+   "num_turns": 18,
+   "output_tokens": 7427,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 3,
+   "set": "open",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.1997577,
+   "duration_ms": 34050,
+   "num_turns": 11,
+   "output_tokens": 5279,
+   "answers": [
+    {
+     "id": "F01",
+     "answer": "README ระบุว่าปลายทาง Codex คือ ~/.codex/skills (Claude Code คือ ~/.claude/skills) โดยวางเป็น symlink (Windows = junction) ชี้กลับมาที่ clone ถ้าตั้ง CODEX_HOME ไว้ ตัวติดตั้งจะใช้ $CODEX_HOME/skills เป็นปลายทาง Codex อัตโนมัติ (สำคัญตอนรันจาก WSL แต่ใช้ Codex Desktop บน Windows) ส่วนไฟล์ที่กำหนดค่า CODEX_HOME เอกสารไม่ได้ระบุ เป็นแค่ตัวแปรสภาพแวดล้อมที่ตั้งบนเครื่อง ไม่ใช่ค่าที่เก็บในไฟล์ของ repo",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "F02",
+     "answer": "เป็น viewer app แบบ node app (React + Vite + TypeScript + Tailwind v4 + shadcn/ui) รันเป็น dev server บนเครื่องตัวเองจาก source โดยตรง ไม่มี build/release โค้ดอยู่ที่ skills/in-development/learn-diff/viewer/ เปิดที่ http://127.0.0.1:5174 (ผูกกับ 127.0.0.1 เท่านั้น) พอร์ตเปลี่ยนได้ด้วย env LEARN_DIFF_PORT ต้องใช้ node >= 20 และ pnpm >= 9 (fallback npm)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "skills/in-development/learn-diff/viewer/README.md",
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "F03",
+     "answer": "ตัวโปรแกรมคือ bundle ไฟล์เดียว mcp/artemis/artemis-mcp.mjs (รันด้วย node ได้เลย) ส่วนคำสั่งที่ install-mcp.sh ใช้ลงทะเบียน เอกสารระบุไม่ครบ: AGENTS.md ระบุว่าลงแบบ global ผ่าน `mcp add --scope user` (เขียนเป็น `Codex mcp add --scope user`) และ README ระบุคำสั่งถอนคือ `claude mcp remove artemis --scope user` / `codex mcp remove artemis` เอกสารไม่ได้ให้คำสั่งเต็มของ claude/codex mcp add พร้อม args",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md",
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "C01",
+     "answer": "การย้าย/เปลี่ยนชื่อโฟลเดอร์ skill ทำให้ symlink/junction ของทั้งทีมขาด (ชี้ path เดิมที่ไม่มีแล้ว) ต้องแจ้งทีมให้ git pull แล้วรันตัวติดตั้งใหม่ (README: รันซ้ำเมื่อมี skill ย้ายโฟลเดอร์) ส่วนรายละเอียดว่าตัวติดตั้งเก็บกวาด (prune) link เสียอย่างไร เอกสารที่มีไม่ได้อธิบาย บอกแค่ให้รันตัวติดตั้งใหม่",
+     "found": true,
+     "confidence": "low",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "C02",
+     "answer": "ความเสี่ยง: บน Git Bash `ln -s` คัดลอกโฟลเดอร์แทนทำ symlink ผลคือ git pull ไม่อัพเดต skill อีก และ skill จะขึ้นสถานะ `personal — skip` เพราะเป็นโฟลเดอร์สำเนา การป้องกัน: ฝั่ง .sh มี guard ตรวจ Git Bash/MSYS แล้ว exec ต่อให้ .ps1 อัตโนมัติ (install.sh→install.ps1, install-mcp.sh→install-mcp.ps1) ถ้าเผลอรันมาก่อนให้ลบโฟลเดอร์สำเนาใน %USERPROFILE%\\.claude\\skills\\ แล้วรัน install.ps1 ใหม่",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "C03",
+     "answer": "เอกสารบอกแค่ว่า install-mcp.sh จะ smoke-test ให้หลังถาม ARTEMIS_API_URL + token แล้ว ไม่ได้ระบุว่าตรวจอะไร ต้องใช้เน็ต/token จริงหรือไม่ หรือถ้าไม่ผ่านจะล้มทั้งงานไหม",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md"
+     ]
+    },
+    {
+     "id": "V01",
+     "answer": "เอกสารไม่ระบุชื่อ test ที่คุม install-mcp.sh (กด Enter, 2, 3, --codex, --both) หรือการส่งต่อให้ PowerShell บน Git Bash เอกสารบอกแค่ว่ามี guard Git Bash/MSYS ที่ exec ต่อให้ .ps1",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "V02",
+     "answer": "เอกสารไม่ระบุ automated test ของ install.sh / install.ps1 (link, prune, ถอด hook เก่า) เลย มีแต่คำอธิบายพฤติกรรม เช่น ถอด hook เก่าจาก ~/.claude/settings.json พร้อม backup (install.sh ใช้ jq)",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "V03",
+     "answer": "เอกสารไม่กล่าวถึงบั๊ก install-mcp.ps1 หยุดเมื่อ `mcp remove` ล้ม และไม่ระบุ test/ตัวคุมที่กันไม่ให้กลับมา",
+     "found": false,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "id": "H01",
+     "answer": "เอกสารไม่มีขั้นตอนเฉพาะ 'เพิ่มตัวเลือก CLI' แต่กติกาที่ระบุ: ตัวติดตั้งมี 2 ชุดต้องแก้คู่กันเสมอ — install.sh / install-mcp.sh กับ install.ps1 / install-mcp.ps1 โดยพฤติกรรม ตัวเลือก CLI และข้อความต้องตรงกัน (sh ใช้ --xxx, PowerShell ใช้ -Xxx เช่น --codex ↔ -Codex) ไฟล์ .ps1 ต้องเซฟเป็น UTF-8 with BOM (ตรวจด้วย Parser::ParseFile) ห้ามเขียนทับ TARGET_DIRS/$TargetDirs ด้วย dest เดียว และอัปเดตเอกสาร README ที่ list ตัวเลือก",
+     "found": true,
+     "confidence": "medium",
+     "sources": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H02",
+     "answer": "1) ใน repo dobybot/artemis รัน `pnpm mcp:build` 2) คัดลอก <artemis>/tools/artemis-mcp/dist/artemis-mcp.mjs ทับ <dev-support>/mcp/artemis/artemis-mcp.mjs 3) อัปเดตตาราง 'เวอร์ชัน bundle' ใน mcp/artemis/README.md (version, commit, วันที่) และจำนวน tool ถ้าเปลี่ยน 4) commit/push แล้วตาม CLAUDE.md ติด annotated tag ใหม่ (refresh bundle = MINOR) push tag และเพิ่มแถวในตาราง 'เวอร์ชัน' ของ README ทีมได้ของใหม่ตอน git pull + restart agent ไม่ต้องรัน installer ซ้ำ",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "CLAUDE.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "H03",
+     "answer": "ไม่ต้องแก้ install.sh / install.ps1 ตัวติดตั้งไม่ hardcode ชื่อ skill — หลัง link มันไล่หา package.json ในโฟลเดอร์ skill และ subfolder ชั้นเดียว (ข้าม node_modules และ dot-dir) แล้วรัน pnpm install (fallback npm) โครงสร้าง: วาง node app เป็น subfolder ของโฟลเดอร์ skill เช่น skills/<group>/<skill>/viewer/ ที่มี package.json + lockfile ของตัวเอง (1 โฟลเดอร์ = 1 pnpm project ไม่ผูกกับ root) ต้อง node >= 20, pnpm >= 9 รันจาก source ไม่ commit node_modules/dist ถ้ามี dependency ที่ต้อง build ตอน install ให้ใส่ใน onlyBuiltDependencies ของ pnpm-workspace.yaml ในโฟลเดอร์ app",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "CLAUDE.md",
+      "README.md",
+      "skills/in-development/learn-diff/viewer/README.md"
+     ]
+    },
+    {
+     "id": "S01",
+     "answer": "ไม่ใช่ ระบบ SessionStart hook / .agents/sync-skills.sh เป็นระบบเก่าที่ถูกแทนที่แล้ว ปัจจุบันใช้ install.sh ติดตั้งเป็น symlink แล้ว git pull อัปเดตเอง และตัวติดตั้งจะถอด hook เก่าออกจาก ~/.claude/settings.json ให้เอง (มี backup)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "README.md",
+      "skills/in-development/learn-diff/DEVELOPMENT.md"
+     ]
+    },
+    {
+     "id": "S02",
+     "answer": "ไม่พบ skill ชื่อ start-work-on-jira-issue ในเอกสาร skill ที่ใกล้เคียงคือ start-work (skills/in-development/start-work) ซึ่งระบุว่า ticket ของทีมอยู่ใน Artemis ไม่ใช่ Jira แล้ว ถ้าต้องการติดตั้ง start-work รัน ./install.sh start-work (หรือ ./install.sh แล้วเลือกจากเมนู)",
+     "found": false,
+     "confidence": "medium",
+     "sources": [
+      "skills/in-development/start-work/references/dobybot.md",
+      "README.md"
+     ]
+    },
+    {
+     "id": "S03",
+     "answer": "เวอร์ชัน @artemis/mcp 0.8.0 (bundle อัปเดต 2026-11-20, build จาก artemis commit 3853bde) มี 34 tool ตรงกับ repo tag v1.1.0 (หมายเหตุ: ประโยคใน README หลักส่วนติดตั้ง MCP ยังเขียน 21 tool ซึ่งล้าสมัย)",
+     "found": true,
+     "confidence": "high",
+     "sources": [
+      "mcp/artemis/README.md",
+      "README.md"
+     ]
+    }
+   ],
+   "grades": [
+    {
+     "id": "F01",
+     "category": "feature",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F02",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F03",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C01",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C02",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C03",
+     "category": "critical",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V01",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V02",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V03",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H01",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H02",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H03",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S01",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S02",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S03",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "round": 3,
+   "set": "closed",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "cost_usd": 0.4104216,
+   "duration_ms": 60303,
+   "num_turns": 21,
+   "output_tokens": 8650,
+   "answers": null,
+   "grades": [
+    {
+     "id": "F04",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F05",
+     "category": "feature",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "F06",
+     "category": "feature",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C04",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C05",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "C06",
+     "category": "critical",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V04",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V05",
+     "category": "coverage",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "V06",
+     "category": "coverage",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H04",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H05",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "H06",
+     "category": "change",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S04",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S05",
+     "category": "stale",
+     "correct": false,
+     "confident_wrong": false,
+     "missing": false
+    },
+    {
+     "id": "S06",
+     "category": "stale",
+     "correct": true,
+     "confident_wrong": false,
+     "missing": false
+    }
+   ]
+  }
+ ],
+ "commit": "ae5235c04ee19e5432a7b87e269db8a51418dc0b"
+}

@@ -352,7 +352,7 @@
   "id": "S03",
   "category": "stale",
   "question": "MCP artemis ที่อยู่ใน dev-support ตอนนี้เป็นเวอร์ชันอะไร และมีกี่ tool",
-  "answer": "bundle เป็น @artemis/mcp 0.8.0 build จาก artemis commit 3853bde (ART-277, refresh 2026-11-20 ใน v1.1.0) มี 34 tool ตัวเลข 21 tool ใน README หลัก/คอมเมนต์ของ install-mcp.ps1 และ 28 tool ในคอมเมนต์ของ install-mcp.sh เป็นของรุ่นเก่า (รุ่นแรกและ 0.5.0)",
+  "answer": "bundle เป็น @artemis/mcp 0.8.0 build จาก artemis commit 3853bde (ART-277, refresh 2026-11-20 ใน v1.1.0) มี 34 tool ตัวเลข 21 tool ในคอมเมนต์ของ install-mcp.ps1 (และใน README ก่อน dev-support#52) กับ 28 tool ในคอมเมนต์ของ install-mcp.sh เป็นของรุ่นเก่า (รุ่นแรกและ 0.5.0)",
   "evidence": [
    "mcp/artemis/README.md:3",
    "mcp/artemis/README.md:32-33",
