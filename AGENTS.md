@@ -10,6 +10,7 @@ Repo นี้คือศูนย์รวม **skill และ MCP server ข
 2. [Critical flow](docs/baseline/critical-flows.md) — เส้นทางที่ห้ามพัง (CF-01–CF-03)
 3. [Feature map](feature-map/dev-support.yaml) — scenario ของแต่ละ CF และไฟล์ที่เกี่ยว
 4. [test ใน `tests/`](docs/reference/tests.md) — test แต่ละตัวคุมอะไร และรันอย่างไร
+   ถามว่า test ไหนครอบอะไร ให้ดูที่ [ตาราง test ราย capability](docs/reference/test-map.md) ซึ่งสร้างจาก feature map และไฟล์ test จริง บอกไฟล์ ชื่อกรณี `ไฟล์:บรรทัด` และคำสั่งรัน
 5. [ของที่ลบแล้ว](docs/reference/removed.md) — ก่อนตอบว่าของอะไร "ยังมี" ให้ดูที่นี่
 6. `skills/<group>/<ชื่อ>/SKILL.md` และ `DEVELOPMENT.md` ของ skill ที่งานแตะ
 

@@ -23,8 +23,9 @@ repo นี้แจก skill และ MCP server ให้ทีม เอก�
 1. [Critical flow](baseline/critical-flows.md) — CF-01 ติดตั้ง skill, CF-02 ติดตั้ง MCP และ CF-03 refresh bundle
 2. [Feature map](../feature-map/dev-support.yaml) — scenario ของแต่ละ CF พร้อมไฟล์และ test
 3. [test ใน tests/](reference/tests.md) — test แต่ละตัวคุมอะไร และรันอย่างไร
-4. [ของที่ลบแล้ว](reference/removed.md)
-5. เอกสารของแต่ละ skill (`SKILL.md` และ `DEVELOPMENT.md`) และของ MCP ใน [`mcp/artemis/README.md`](../mcp/artemis/README.md)
+4. [test ไหนครอบอะไร](reference/test-map.md) — ตารางราย capability และ scenario สร้างจากโค้ดด้วย `scripts/gen-test-map.py`
+5. [ของที่ลบแล้ว](reference/removed.md)
+6. เอกสารของแต่ละ skill (`SKILL.md` และ `DEVELOPMENT.md`) และของ MCP ใน [`mcp/artemis/README.md`](../mcp/artemis/README.md)
 
 วิธีติดตั้งสำหรับผู้ใช้อยู่ใน [README.md](../README.md) ที่ root ส่วนกติกาของ agent อยู่ใน [AGENTS.md](../AGENTS.md)
 

@@ -109,6 +109,7 @@ capabilities:
       - scripts/strict_yaml.py
       - scripts/requirements-docs-gate.txt
       - scripts/id-link-gaps.txt
+      - scripts/gen-test-map.py
     scenarios:
       - name: แก้โค้ดของ flow โดยไม่แก้เอกสารแล้ว gate แดง
         description: PR ที่แก้ไฟล์ในรายการ code ของ feature map ต้องแก้ docs/ หรือ feature-map/ หรือมีหัวข้อเหตุผลที่ยาวพอ อ่าน feature map ไม่ได้ต้องไม่ผ่าน
@@ -120,3 +121,8 @@ capabilities:
         critical: false
         sources: ["scripts/check-id-links.py", "scripts/id-link-gaps.txt"]
         tests: ["tests/test_docs_gate.py"]
+      - name: ตาราง test ราย capability ตรงกับโค้ด
+        description: docs/reference/test-map.md สร้างจาก feature map และไฟล์ test ด้วย gen-test-map.py ตารางที่ไม่ตรงทำให้ gate แดง
+        critical: false
+        sources: ["scripts/gen-test-map.py", ".github/workflows/docs-gate.yml"]
+        tests: ["tests/test_gen_test_map.py"]

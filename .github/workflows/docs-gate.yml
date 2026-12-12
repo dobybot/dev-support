@@ -78,6 +78,17 @@ jobs:
         run: |
           "$PY" -I "$GATE/check-id-links.py" --root . --base "$BASE_SHA"
 
+      - name: ตาราง test ราย capability ตรงกับโค้ด
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        run: |
+          gen="$GATE/gen-test-map.py"
+          if [ ! -f "$gen" ]; then
+            echo "::warning::base ยังไม่มี gen-test-map.py จึงใช้ฉบับของ PR"
+            gen="$GITHUB_WORKSPACE/pr/scripts/gen-test-map.py"
+          fi
+          "$PY" -I "$gen" --root .
+
       - name: PR ที่แก้โค้ดของ flow แก้เอกสารด้วย
         if: ${{ !cancelled() }}
         working-directory: pr
