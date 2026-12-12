@@ -8,18 +8,25 @@ docs/baseline/critical-flows.md ผูกกับของที่คุมม
 - ID ที่ test และ feature-map/ อ้างต้องมีใน Baseline
 ช่องว่างที่รู้แล้วอยู่ใน scripts/id-link-gaps.txt บรรทัดละ ID ตามด้วยเหตุผล รายการนี้ลดได้อย่างเดียว
 ID ที่อยู่ในรายการแต่ผูกครบแล้วทำให้ gate ไม่ผ่าน
+เมื่อให้ --base (CI ให้ทุก PR) ID ที่มีในรายการแต่ไม่มีในฉบับของ base ทำให้ไม่ผ่าน
+เว้นแต่เนื้อ PR (env PR_BODY) มีหัวข้อ `## เหตุผลที่เพิ่มช่องว่างของ CF` ที่ผ่านเกณฑ์ของ scripts/pr_reason.py
 ปรับจาก scripts/check-id-links.py ของ dobycraft (TMG-47) ให้เข้ากับ repo ที่ test เป็น shell script
 """
 
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_reason  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -29,10 +36,13 @@ FEATURE_MAP = "feature-map"
 TEST_DIR = "tests/"
 MONITOR_DIR = "monitoring/"
 # test ของตัวตรวจเองมี fixture ที่เขียน ID ปลอม จึงไม่นับเป็น test ของ flow
+# fixture ของ test ตัวตรวจ (เช่นเนื้อ PR จริง) มี ID ที่ไม่ใช่ test ของ flow
+FIXTURES = "tests/fixtures/"
 CHECKER_TESTS = ("tests/test_check_id_links.py", "tests/test_docs_gate.py")
 HEADING = re.compile(r"^### ((?:CF|SLO)-\d{2}) (.+)$", re.MULTILINE)
 ANY_ID = re.compile(r"(?<![\w-])((?:CF|SLO)-\d{2})(?![\w-])")
 LEADING_ID = re.compile(r"^((?:CF|SLO)-\d{2})(?![\w-])")
+GAP_REASON_HEADING = "## เหตุผลที่เพิ่มช่องว่างของ CF"
 SCENARIO = re.compile(r"^(\s*)- name:(.*)$")
 SCENARIO_KEY = re.compile(r"^(\s*)(critical|description):(.*)$")
 
@@ -103,13 +113,23 @@ def missing_links(target: str, links: Links) -> list[str]:
     return missing
 
 
-def check(root: Path) -> tuple[str, list[str]]:
+def added_gaps(root: Path, base: str, listed: dict[str, str]) -> list[str] | None:
+    """ID ในรายการช่องว่างที่ฉบับของ base ไม่มี None เมื่ออ่าน base ไม่ได้"""
+    exists = subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"], cwd=root, capture_output=True)
+    if exists.returncode != 0:
+        return None
+    shown = subprocess.run(["git", "show", f"{base}:{GAPS_FILE}"], cwd=root, capture_output=True)
+    before, _ = known_gaps(shown.stdout.decode("utf-8", errors="replace") if shown.returncode == 0 else "")
+    return sorted(set(listed) - set(before))
+
+
+def check(root: Path, base: str | None = None, body: str = "") -> tuple[str, list[str]]:
     ids = {m[1]: Links(m[2].strip()) for m in HEADING.finditer(read_text(root / SCOPE_DOC))}
     errors: list[str] = []
     if not ids:
         errors.append(f"{SCOPE_DOC}: ไม่พบหัวข้อ ### CF-xx")
     for path in tracked_files(root):
-        is_test = path.startswith(TEST_DIR) and path not in CHECKER_TESTS
+        is_test = path.startswith(TEST_DIR) and path not in CHECKER_TESTS and not path.startswith(FIXTURES)
         is_monitor = path.startswith(MONITOR_DIR)
         if not (is_test or is_monitor):
             continue
@@ -128,6 +148,14 @@ def check(root: Path) -> tuple[str, list[str]]:
     gaps_path = root / GAPS_FILE
     listed, gap_errors = known_gaps(read_text(gaps_path))
     errors += gap_errors
+    if base:
+        added = added_gaps(root, base, listed)
+        if added is None:
+            errors.append(f"อ่าน commit {base} ไม่ได้ จึงเทียบ {GAPS_FILE} กับ base ไม่ได้")
+        elif added:
+            ok, message = pr_reason.check(body, GAP_REASON_HEADING)
+            if not ok:
+                errors.append(f"{GAPS_FILE} เพิ่ม {', '.join(added)} จากฉบับของ base และ{message}")
     lines: list[str] = []
     for target, links in ids.items():
         missing = missing_links(target, links)
@@ -148,11 +176,13 @@ def check(root: Path) -> tuple[str, list[str]]:
     return "\n".join(lines) + "\n", errors
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ตรวจว่า CF-xx และ SLO-xx ผูกกับ test, feature-map และ monitor")
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
+    parser.add_argument("--base", help="commit ของ base สำหรับตรวจว่ารายการช่องว่างไม่เพิ่ม")
     args = parser.parse_args(argv)
-    report, errors = check(args.root)
+    body = (os.environ if env is None else env).get("PR_BODY", "")
+    report, errors = check(args.root, args.base, body)
     sys.stdout.write(report)
     if errors:
         sys.stdout.write("\nไม่ผ่าน\n" + "".join(f"  {error}\n" for error in errors))

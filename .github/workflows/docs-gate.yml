@@ -7,12 +7,14 @@
 #   tests/install-mcp-target-selection.sh ล้มด้วย exit 126 เพราะ install-mcp.sh ถูก commit เป็นโหมด 100644
 #     ตั้งแต่ 0607c2b ใส่กลับเมื่อแก้โหมดไฟล์แล้ว (ช่องว่างของ CF-02 ใน docs/baseline/critical-flows.md)
 #   tests/install-mcp-powershell.ps1 ต้องใช้ PowerShell และตั้งใจทดสอบพฤติกรรมของ Windows
-# ใช้แค่ python3 และ bash ของ runner ไม่ติดตั้งอะไรและไม่ใช้ secret
+# ติดตั้งแค่ PyYAML ที่ตรึงเวอร์ชันและ hash ใน venv ไม่ใช้ secret
 name: docs-gate
 
 on:
   pull_request:
     branches: [main]
+    # edited ทำให้ด่านรันใหม่เมื่อแก้เนื้อ PR ซึ่งมีหัวข้อเหตุผล
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -32,12 +34,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: ติดตั้ง PyYAML ที่ตรึง hash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps --require-hashes -r scripts/requirements-docs-gate.txt
+
       - name: link, path, status และทะเบียน Baseline
+        if: ${{ !cancelled() }}
         run: python3 scripts/check-docs.py
 
       - name: CF-xx ผูกกับ test และ feature map
         if: ${{ !cancelled() }}
-        run: python3 scripts/check-id-links.py
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check-id-links.py --base "$BASE_SHA"
 
       - name: PR ที่แก้โค้ดของ flow แก้เอกสารด้วย
         if: ${{ !cancelled() }}
@@ -45,11 +56,13 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 scripts/check-doc-change.py --base "$BASE_SHA" --head "$HEAD_SHA"
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" scripts/check-doc-change.py --base "$BASE_SHA" --head "$HEAD_SHA"
 
       - name: test ของ Python
         if: ${{ !cancelled() }}
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: test ของ skill (shell)
         if: ${{ !cancelled() }}

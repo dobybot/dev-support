@@ -58,6 +58,7 @@ capabilities:
     promise: maintainer แทน bundle ด้วยรุ่นใหม่ได้ และทีมได้รุ่นใหม่เมื่อ git pull โดยไม่ต้องรันตัวติดตั้งซ้ำ
     code:
       - mcp/artemis/artemis-mcp.mjs
+      - mcp/artemis/artemis-mcp.mjs.map
       - mcp/artemis/README.md
     scenarios:
       - name: แทน bundle แล้วทุกเครื่องใช้รุ่นใหม่หลัง restart
@@ -104,6 +105,8 @@ capabilities:
       - scripts/check-docs.py
       - scripts/check-id-links.py
       - scripts/check-doc-change.py
+      - scripts/pr_reason.py
+      - scripts/requirements-docs-gate.txt
       - scripts/id-link-gaps.txt
     scenarios:
       - name: แก้โค้ดของ flow โดยไม่แก้เอกสารแล้ว gate แดง

@@ -1,0 +1,87 @@
+## Ticket
+[DSF-263](https://artemis.dobybot.com/browse/DSF-263) ขั้น 4 ของ skill `docs-adoption` (ตั้ง) ไม่มี ticket ลูกแยก
+
+## ปัญหาและผลที่ได้
+**ปัญหาจากค่าตั้งต้นใน #53**
+- ไม่มีเอกสารไหนอ้าง test ใน `tests/` (หมวด coverage ชุดเปิดได้ 0%)
+- ไม่มีหัวข้อ "ของที่ลบแล้ว"
+- `AGENTS.md` ยังเขียนว่าเป็น "Codex skills" และอ้างโฟลเดอร์ `~/.Codex/skills/` ที่ไม่มีจริง ทั้งที่ `CLAUDE.md` แก้ไปแล้ว
+- เอกสารใน `docs/agents/` 3 ฉบับยังไม่มี `status:`
+
+**PR นี้เพิ่มหรือแก้**
+- `AGENTS.md` เป็นต้นฉบับเดียว รวมเนื้อหาจาก `CLAUDE.md` ล่าสุด และบอกลำดับอ่านเอกสาร ส่วน `CLAUDE.md` เหลือแค่ `@AGENTS.md` ต่อไปแก้ที่ไฟล์เดียวแล้วทั้ง Claude Code และ Codex ได้ข้อความเดียวกัน
+- `docs/README.md` อธิบายชั้นเอกสารและลำดับอ่าน ยังไม่สร้างโฟลเดอร์ draft และ history จนกว่าจะมีฉบับแรก เพราะ repo มีขนาดเล็ก
+- `docs/baseline/critical-flows.md` มี CF-01 ติดตั้งและอัปเดต skill, CF-02 ติดตั้ง MCP artemis และ CF-03 refresh bundle ยังไม่มี SLO เพราะไม่มีระบบที่รันต่อเนื่องให้วัด
+- `docs/BASELINE_REGISTER.md` มีแถวของ Critical flow
+- `feature-map/dev-support.yaml` มี scenario ของทุก CF และของ test ราย skill แต่ละ scenario ชี้ไปที่ test
+- `docs/reference/tests.md` ระบุว่า test แต่ละตัวใน `tests/` คุมอะไร ผูกกับ CF ไหน รันอย่างไร และผลล่าสุดเป็นอย่างไร
+- `docs/reference/removed.md` รายการของที่ลบแล้วจาก `git log --diff-filter=D` พร้อม commit และของที่ใช้แทน
+- ใส่ `status: reference` ให้ `docs/agents/` 3 ฉบับ โดยคง path เดิมไว้ เพราะ skill ของ agent อ่านจาก path นี้
+- แก้จำนวน tool ในคอมเมนต์ของ `install-mcp.sh` บรรทัด 5 (จาก 28) และ `install-mcp.ps1` บรรทัด 6 (จาก 21) เป็น 34 ไฟล์ `.ps1` ยังมี UTF-8 BOM และ line ending แบบ LF เหมือนเดิม `git diff --stat` แสดงว่าเปลี่ยนไฟล์ละบรรทัดเดียว
+- `skills/in-development/learn-diff/DEVELOPMENT.md:405` เปลี่ยน path `scripts/serve.mjs` เป็น `viewer/scripts/serve.mjs` เพราะ `check_docs.py` รุ่นล่าสุดแจ้งว่า path เดิมไม่มีอยู่ ไฟล์นี้ไม่ใช่ `SKILL.md` จึงไม่เปลี่ยนสิ่งที่ skill สั่งให้ agent ทำ
+
+**ผลกับเครื่องของทีม:** PR นี้ไม่เปลี่ยนข้อความใน `SKILL.md` ของ skill ใด ทีมจึงได้แค่เอกสารเมื่อ `git pull`
+
+**กติกาใหม่ของ agent ใน `AGENTS.md`** (ไม่มีใน `CLAUDE.md` เดิม มีผลกับ agent บนเครื่องทั้งทีมเมื่อ `git pull`)
+1. เปลี่ยนสิ่งที่ `SKILL.md` สั่งให้ agent ทำ ต้องเขียนไว้ในเนื้อ PR ให้คน review เห็น (`AGENTS.md:28`)
+2. refresh bundle ของ MCP ต้องอัปเดตจำนวน tool ในคอมเมนต์หัวไฟล์ของ `install-mcp.sh` และ `install-mcp.ps1` ด้วย (`AGENTS.md:42`)
+3. แก้ skill ที่มี test ใน `tests/` ต้องรัน test นั้นก่อนเปิด PR (`AGENTS.md:57`)
+
+**ที่มาของเนื้อหา:** AI เขียนเอกสารทั้งหมดใน PR นี้จากโค้ดและ git log แล้ว AI อีกตัวตรวจเทียบกับโค้ด 31 ข้อ ไม่พบข้อที่ผิด ยังไม่มีคนตรวจ Baseline จึงอยู่ในสถานะรออนุมัติ
+
+## สิ่งที่ reviewer ควรรู้
+**`install-mcp.sh` รันด้วย `./install-mcp.sh` ไม่ได้** ตั้งแต่ commit `0607c2b` (2026-08-16) ไฟล์ถูก commit เป็นโหมด `100644` ผลคือ
+- `tests/install-mcp-target-selection.sh` ล้มด้วย exit 126 (Permission denied) บน `main` ด้วย ไม่ได้เกิดจาก PR นี้
+- README ยังบอกให้รันด้วย `./install-mcp.sh`
+
+PR นี้ไม่แก้โหมดไฟล์ เพราะอยู่นอกขอบเขตงานเอกสาร แต่จดไว้เป็นช่องว่างของ CF-02 แล้ว ควรเปิดงานแก้แยก
+
+## สมมติฐาน
+| เรื่อง | ที่ตัดสินเอง | เหตุผล |
+|---|---|---|
+| ขนาดของโครงเอกสาร | ใช้ Baseline 1 ฉบับ, Reference 2 ฉบับ และไม่สร้างโฟลเดอร์ draft หรือ history ที่ยังว่าง | repo เก็บ skill และ MCP มีเอกสารไม่มาก ผู้สั่งงานกำหนดไม่ให้ใส่โครงใหญ่ |
+| `CLAUDE.md` กับ `AGENTS.md` | ให้ `CLAUDE.md` import `@AGENTS.md` | สองไฟล์เคยแยกกันจนเนื้อหาไม่ตรงกัน การ import ทำให้ไม่ต้องคอยคัดลอกให้ตรงกันด้วยมือ |
+| ตำแหน่งของ `docs/agents/` | คงที่เดิมและใส่ `status: reference` | skill ของ agent (issue tracker, triage, domain) อ่านจาก path นี้ |
+| SLO | ยังไม่มี และเขียนเหตุผลไว้ใน Baseline | ไม่มีระบบที่รันต่อเนื่องหรือ monitor ให้วัด |
+| owner ของเอกสาร | `tanin-t` | เป็นผู้ commit มากที่สุดในครึ่งปีหลัง (`git shortlog -sne --since=2026-06-01`) |
+| Baseline ใหม่ | ลงทะเบียนเป็น 1.0.0 สถานะรออนุมัติ ทั้งในทะเบียนและในหัวเอกสาร | ตามกติกาของชั้น Baseline ที่ต้องมีคำอนุมัติจากเจ้าของ |
+| test ของ express-* | ไม่ผูกกับ CF | test เหล่านี้คุม skill ทีละตัว ไม่ได้คุมการติดตั้งของทั้งทีม |
+
+## Production Layer
+- Architecture: ไม่เกี่ยว — แก้เฉพาะเอกสาร คอมเมนต์ของตัวติดตั้ง และ feature map ไม่แตะโค้ดที่ทำงาน
+- Testing: แตะ — ผูก test ใน `tests/` กับ CF ใน Feature map และ `docs/reference/tests.md` และพบว่า test ของ CF-02 ฝั่ง `.sh` ล้มบน `main`
+- Security: ไม่เกี่ยว — ไม่มี secret ไม่ได้เปิดไฟล์ที่ชื่อคล้าย credential และไม่ได้อ่านชุดปิดหรือ `tests/docs_eval/`
+- Deployment: ไม่เกี่ยว — ไม่เปลี่ยน `SKILL.md` และวิธีติดตั้ง ทีมได้แค่เอกสารเมื่อ `git pull`
+- Observability: ไม่เกี่ยว — ไม่มี service
+- Learning: แตะ — agent มีลำดับอ่าน, CF, รายการ test และรายการของที่ลบแล้ว
+
+## Automation
+- CI: ขาด — DSF-263 (งานข้อ 6)
+- Auto deploy: ไม่คุ้ม — ทีมใช้ผ่าน `git pull`
+- Automated test: ขาด — DSF-263 (CF-01 และ CF-03 ยังไม่มี test และ test ของ CF-02 ฝั่ง `.sh` ล้มเพราะโหมดไฟล์)
+- Observability alert: ไม่คุ้ม — ไม่มี service
+- Event auto-fix: ไม่คุ้ม — repo เล็ก แก้ด้วยมือได้เร็วกว่า
+
+## หลักฐาน
+- `check_docs.py` จาก `main` ของ dobybot-factory (`55c7de88`) รันด้วย `--root . --exempt docs/history/ --report` ได้ 0 จุด (ก่อนแก้ได้ 4 จุด คือ no-status 3 จุดและ missing-path 1 จุด)
+- `bash tests/express-datadict-d2.sh`, `tests/express-jigsaw-erd.sh`, `tests/express-testcase-design.sh` และ `tests/express-testcase-upload.sh` ผ่านทั้งหมด
+- `python3 -m unittest tests/test_docs_eval.py` ผ่าน
+- `bash tests/install-mcp-target-selection.sh` ล้มด้วย exit 126 ทั้งบน `main` และบน branch นี้ (สาเหตุอยู่ใน "สิ่งที่ reviewer ควรรู้")
+- `head -c3 install-mcp.ps1` ได้ `efbb bf` และไม่มี CR ในไฟล์เหมือน `main`
+- `feature-map/dev-support.yaml` โหลดด้วย `yaml.safe_load` ได้
+
+ยังไม่ได้ทดสอบ
+- `tests/install-mcp-powershell.ps1` เพราะเครื่องที่ตรวจไม่มี `pwsh`
+- ยังไม่ได้ลองว่า `@AGENTS.md` ใน `CLAUDE.md` ทำให้ Claude Code โหลดกติกาครบเมื่อเปิด session ใน repo นี้
+
+## Deploy และถอยกลับ
+- วิธีปล่อย: merge เข้า `main` แล้วทีมได้เอกสารเมื่อ `git pull` ไม่ต้องติด tag เพราะไม่ได้เปลี่ยน skill หรือ bundle ถ้าต้องการติด tag ให้ใช้ PATCH
+- วิธีถอย: revert PR นี้
+
+## ยืนยันกับลูกค้า
+- ผู้ใช้: ภายใน (ทีมที่ใช้ skill และ MCP ของ dev-support)
+- ยืนยันโดย: orchestrator ของ DSF-237 และเจ้าของ Baseline (tanin-t) อนุมัติ Critical flow ใน PR นี้
+- วิธียืนยัน: ขั้น 6 ของ DSF-263 รัน docs-eval ซ้ำแล้วเทียบกับเกณฑ์ 4 ข้อใน `tests/docs_eval/README.md`
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
