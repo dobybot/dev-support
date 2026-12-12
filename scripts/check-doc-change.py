@@ -7,9 +7,11 @@
   โหมด --base รวมรายการ `code:` ของ feature map บน base ด้วย PR จึงถอด path ออกจากรายการเพื่อหลบ gate ไม่ได้
   feature map ที่เป็น symlink หรือมี key ซ้ำอ่านไม่ได้
 - ถ้า PR แก้ไฟล์ที่ตรงกับรายการนี้ ต้องมีเอกสารที่เปลี่ยนจริงอย่างน้อยหนึ่งไฟล์ คือ
-  ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) ที่เพิ่มหรือแก้และมีบรรทัดใหม่ที่ไม่ว่าง (ไฟล์ใหม่ต้องมีเนื้อนอก frontmatter)
-  หรือไฟล์ yaml ใน feature-map/ ที่มีอยู่บน base และมีบรรทัดใหม่ที่ไม่ใช่ comment
-  การลบ, การเปลี่ยนแค่ mode หรือช่องว่าง, symlink และ feature map ไฟล์ใหม่ไม่นับ
+  ไฟล์ `.md` ใน `docs/` (ไม่นับโฟลเดอร์ history) ที่ลำดับของคำที่เห็นต่างจากฉบับบน merge-base
+  (ไฟล์ใหม่ต้องมีคำและไม่ซ้ำลำดับกับเอกสารใดบน base) หรือไฟล์ yaml ใน feature-map/ ที่มีอยู่บน base และมีค่าใหม่หลังแปลง YAML
+  อ่านเนื้อจาก commit ของ head และ merge-base ไม่อ่านจาก working tree (ใน CI เป็น merge commit)
+  การลบไฟล์, การเปลี่ยนแค่ mode ช่องว่าง การตัดบรรทัด comment หรือ frontmatter, การคัดลอกหรือย้าย, symlink, binary
+  และ feature map ไฟล์ใหม่ไม่นับ
   หรือเนื้อ PR มีหัวข้อ `## เหตุผลที่ไม่แก้เอกสาร` ที่ผ่านเกณฑ์ของ scripts/pr_reason.py
 - รายการไฟล์ที่เปลี่ยนมาจาก `git diff -z --no-renames` การย้ายไฟล์จึงนับทั้งชื่อเก่าและชื่อใหม่
 - เนื้อ PR อ่านจาก env PR_BODY เท่านั้น workflow ส่งผ่าน `env:` ไม่ต่อเข้า shell
@@ -152,30 +154,38 @@ def base_text(root: Path, base: str, path: str) -> str | None:
     return result.stdout.decode("utf-8") if result.returncode == 0 else None
 
 
-def base_doc_words(root: Path, base: str) -> set[str]:
-    words: set[str] = set()
+def base_doc_sequences(root: Path, base: str) -> set[tuple[str, ...]]:
+    """ลำดับคำของทุกเอกสาร .md ใน docs/ บน base ใช้จับเอกสารใหม่ที่คัดลอกหรือย้ายมาโดยไม่แก้"""
+    sequences: set[tuple[str, ...]] = set()
     for path in split_z(git(root, "ls-tree", "-r", "-z", "--name-only", base, "docs/")):
         if path.endswith(".md"):
             try:
-                words |= pr_reason.doc_words(base_text(root, base, path) or "")
+                sequences.add(tuple(pr_reason.doc_words(base_text(root, base, path) or "")))
             except UnicodeDecodeError:
                 continue
-    return words
+    return sequences
+
+
+def blob_mode(root: Path, commit: str, path: str) -> str | None:
+    line = git(root, "ls-tree", "-z", commit, "--", path).decode("utf-8", "replace").split("\0")[0]
+    return line.split(" ", 1)[0] if line else None
 
 
 def is_doc(root: Path, path: str, status: str, args: argparse.Namespace) -> bool:
     """เอกสารที่เปลี่ยนจริง ดูกติกาในหัวไฟล์"""
     is_md = path.startswith("docs/") and path.endswith(".md") and "/history/" not in path.lower()
     is_map = path.startswith(f"{FEATURE_MAP}/") and path.count("/") == 1 and path.endswith((".yaml", ".yml"))
-    target = root / path
-    if not (is_md or is_map) or target.is_symlink() or not target.is_file():
+    if not (is_md or is_map):
         return False
     if args.files:
-        return target.stat().st_size > 0
+        target = root / path
+        return not target.is_symlink() and target.is_file() and target.stat().st_size > 0
     if status not in ("A", "M") or (is_map and status != "M"):
         return False
+    if blob_mode(root, args.head, path) not in ("100644", "100755"):
+        return False
     try:
-        head = target.read_text(encoding="utf-8")
+        head = base_text(root, args.head, path) or ""
         before = base_text(root, args.merge_base, path)
     except UnicodeDecodeError:
         return False
@@ -190,8 +200,12 @@ def is_doc(root: Path, path: str, status: str, args: argparse.Namespace) -> bool
             return bool(new - old)
         except strict_yaml.YAMLError:
             return False
-    seen = pr_reason.doc_words(before) if before is not None else args.base_words()
-    return bool(pr_reason.doc_words(head) - seen)
+    words = tuple(pr_reason.doc_words(head))
+    if not words:
+        return False
+    if before is not None:
+        return words != tuple(pr_reason.doc_words(before))
+    return words not in args.base_sequences()
 
 
 def changed_files(root: Path, args: argparse.Namespace) -> list[tuple[str, str]]:
@@ -224,8 +238,8 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         if args.base:
             paths += base_code_paths(args.root, args.base)
             args.merge_base = git(args.root, "merge-base", args.base, args.head).decode().strip()
-            cache: dict[str, set[str]] = {}
-            args.base_words = lambda: cache.setdefault("w", base_doc_words(args.root, args.merge_base))
+            cache: dict[str, set[tuple[str, ...]]] = {}
+            args.base_sequences = lambda: cache.setdefault("s", base_doc_sequences(args.root, args.merge_base))
         changed = changed_files(args.root, args)
     except ConfigError as error:
         print(f"อ่านค่าตั้งไม่ได้: {error}")

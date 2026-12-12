@@ -196,6 +196,8 @@ class DocChangeTest(unittest.TestCase):
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n```\nx\n```\n{REASON_TEXT}\n")[0], 0)
 
     def test_harmless_inline_html_counts(self) -> None:
+        self.assertEqual(self.gate(["install.sh"], f'{HEADING}\nดู <a href="https://example.test">{REASON_TEXT}</a>\n')[0], 0)
+        self.assertEqual(self.gate(["install.sh"], f'{HEADING}\n<span title="x">{REASON_TEXT}</span>\n')[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\nแก้คำผิด<br>{REASON_TEXT}\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n<b>{REASON_TEXT}</b>\n")[0], 0)
         self.assertEqual(self.gate(["install.sh"], f"{HEADING}\n[ ] {REASON_TEXT}\n")[0], 0)
@@ -393,7 +395,6 @@ class DocChangeTest(unittest.TestCase):
         cases = {
             "ZWSP": lambda: self.repo.write("docs/guide.md", self.read("docs/guide.md") + "\u200b\n"),
             "comment": lambda: self.repo.write("docs/guide.md", self.read("docs/guide.md") + "<!-- x -->\n"),
-            "สลับบรรทัด": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\n---\n# คู่มือ\n\nบรรทัดสอง ยาว ยาว\nบรรทัดแรก\n"),
             "ตัดบรรทัดใหม่": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\n---\n# คู่มือ\n\nบรรทัดแรก\nบรรทัดสอง\nยาว ยาว\n"),
             "แก้ frontmatter": lambda: self.repo.write("docs/guide.md", "---\nstatus: reference\nnote: x\n---\n# คู่มือ\n\nบรรทัดแรก\nบรรทัดสอง ยาว ยาว\n"),
             "คัดลอก": lambda: self.repo.write("docs/copy.md", self.read("docs/guide.md")),
@@ -411,6 +412,44 @@ class DocChangeTest(unittest.TestCase):
                 self.repo.commit(name)
                 self.assertEqual(self.diff(base)[0], 1)
                 self.repo.git("reset", "-q", "--hard", base)
+
+    def test_normal_doc_edits_count(self) -> None:
+        guide = "# คู่มือ\n\n- ขั้น 1 ติดตั้ง\n- ขั้น 2 ตั้งค่า\n- ขั้นเก่า ที่ล้าสมัย\n\n| test | ผล |\n|---|---|\n| a | ผ่าน |\n| b | ผ่าน |\n\nใช้ 2 เครื่อง รุ่น 1\n"
+        self.repo.write("docs/guide.md", guide)
+        self.repo.commit("guide")
+        cases = {
+            "ลบ bullet": guide.replace("- ขั้นเก่า ที่ล้าสมัย\n", ""),
+            "ลบแถวตาราง": guide.replace("| b | ผ่าน |\n", ""),
+            "แก้เลขเป็นเลขที่มีอยู่แล้ว": guide.replace("ใช้ 2 เครื่อง", "ใช้ 1 เครื่อง"),
+            "ผ่านเป็นไม่ผ่าน": guide.replace("| a | ผ่าน |", "| a | ไม่ผ่าน |"),
+            "แทนคำด้วยคำที่มีอยู่แล้ว": guide.replace("ขั้น 2 ตั้งค่า", "ขั้น 2 ติดตั้ง"),
+            "สลับบรรทัด": guide.replace("- ขั้น 1 ติดตั้ง\n- ขั้น 2 ตั้งค่า\n", "- ขั้น 2 ตั้งค่า\n- ขั้น 1 ติดตั้ง\n"),
+        }
+        for name, text in cases.items():
+            with self.subTest(name):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.write("install.sh", f"echo {name}\n")
+                self.repo.write("docs/guide.md", text)
+                self.repo.commit(name)
+                self.assertEqual(self.diff(base)[0], 0)
+                self.repo.git("reset", "-q", "--hard", base)
+
+    def test_doc_read_from_pr_head_not_merge_commit(self) -> None:
+        self.repo.write("docs/guide.md", "# คู่มือ\n\nเนื้อเดิม\n")
+        fork = self.repo.commit("guide")
+        main = self.repo.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.repo.git("checkout", "-q", "-b", "pr")
+        self.repo.write("install.sh", "echo pr\n")
+        self.repo.write("docs/guide.md", "#   คู่มือ\n\nเนื้อเดิม\n")
+        head = self.repo.commit("pr: แก้แค่ช่องว่าง")
+        self.repo.git("checkout", "-q", main)
+        self.repo.write("docs/guide.md", "# คู่มือ\n\nเนื้อเดิม\n\nคำใหม่จาก main\n")
+        base = self.repo.commit("main: เพิ่มคำ")
+        self.repo.git("checkout", "-q", "--detach", head)
+        self.repo.git("merge", "-q", "--no-edit", base)
+        self.assertNotEqual(fork, base)
+        argv = ["--root", str(self.root), "--base", base, "--head", head]
+        self.assertEqual(run(doc_change.main, argv, {"PR_BODY": ""})[0], 1)
 
     def read(self, path: str) -> str:
         return (self.root / path).read_text(encoding="utf-8")
@@ -499,6 +538,11 @@ class IdLinksTest(unittest.TestCase):
         self.repo.write("scripts/id-link-gaps.txt", "CF-02 ลบ test ชั่วคราว\n")
         base = self.repo.commit("gap")
         self.assertEqual(self.check(base)[0], 0)
+
+    def test_empty_base_is_rejected(self) -> None:
+        with self.assertRaises(SystemExit) as raised, contextlib.redirect_stderr(io.StringIO()):
+            run(id_links.main, ["--root", str(self.root), "--base", ""], {"PR_BODY": ""})
+        self.assertNotEqual(raised.exception.code, 0)
 
     def test_unknown_base_fails(self) -> None:
         self.assertEqual(self.check("0" * 40)[0], 1)

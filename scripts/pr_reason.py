@@ -3,8 +3,9 @@
 แปลงเนื้อ PR ด้วย markdown-it-py (CommonMark) แล้วนับเฉพาะข้อความธรรมดาที่คนอ่านเห็น
 - หัวข้อต้องเป็น heading ระดับบนสุด (ATX หรือ setext) ที่ระดับและชื่อตรง เนื้อหยุดที่ heading ถัดไปทุกระดับ
 - ไม่นับ code block, fence, HTML block, inline code, รูป (รวม alt), link reference definition และปลายทางของ link
-- paragraph ที่มี HTML inline ไม่นับทั้ง paragraph เพราะ tag อาจซ่อนข้อความ (เช่น hidden หรือ style)
-  ยกเว้น tag จัดรูปแบบที่ไม่มี attribute เช่น <br>, <b>, <em> และไม่นับ paragraph ที่อยู่ใน HTML block ที่ยังไม่ปิด
+- นับข้อความใน tag HTML inline ทั่วไป เช่น <a href>, <b> แต่ paragraph ที่มี tag ที่อาจซ่อนข้อความ
+  (attribute hidden หรือ style หรือ element อย่าง script, style, template, noscript) ไม่นับทั้ง paragraph
+  และไม่นับ paragraph ที่อยู่ใน HTML block ที่ยังไม่ปิด
 - ไม่นับ list item ที่ขึ้นต้นด้วย checkbox ที่ไม่ติ๊ก `[ ]`, ข้อความที่ขีดฆ่า, สูตรคณิต `$...$` และ emoji shortcode
   และตัด URL ออกจากข้อความ
 - นับเฉพาะตัวอักษรหมวด L และ N ของ Unicode หมวด M (สระและวรรณยุกต์ไทย) นับเมื่อตามหลังตัวที่นับแล้ว
@@ -29,6 +30,11 @@ MAX_BODY = 70_000
 URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.)\S+", re.I)
 UNCHECKED = re.compile(r"^\[ \](?:\s|$)")
 SAFE_TAG = re.compile(r"^</?(?:br|b|i|em|strong|sub|sup|kbd|u|mark|small|ins)\s*/?>$", re.I)
+RISKY_TAG = re.compile(
+    r"^<(?:script|style|template|textarea|noscript|select|option|iframe|object|embed|svg|math)\b"
+    r"|\s(?:hidden|style|aria-hidden)\b",
+    re.I,
+)
 OPEN_TAG = re.compile(r"<([A-Za-z][\w-]*)\b[^>]*>")
 MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$", re.S)
 EMOJI = re.compile(r":[a-z0-9_+-]+:", re.I)
@@ -49,7 +55,7 @@ def headings(text: str) -> list[tuple[int, str]]:
 def visible_inline(token, in_list_item: bool) -> str:
     """ข้อความที่เห็นของ inline token หนึ่งตัว "" เมื่อมี HTML ที่อาจซ่อนข้อความหรือเป็น checkbox ที่ไม่ติ๊ก"""
     children = token.children or []
-    if any(child.type == "html_inline" and not SAFE_TAG.match(child.content.strip()) for child in children):
+    if any(child.type == "html_inline" and RISKY_TAG.search(child.content.strip()) for child in children):
         return ""
     if in_list_item and UNCHECKED.match(token.content):
         return ""
@@ -113,20 +119,21 @@ def section(body: str, heading: str) -> str | None:
 WORD = re.compile(r"\w+")
 
 
-def doc_words(text: str) -> set[str]:
-    """คำที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
-    นับข้อความ, inline code และ code block เพราะการแก้ path หรือคำสั่งในเอกสารเป็นการแก้เอกสารจริง"""
+def doc_words(text: str) -> list[str]:
+    """ลำดับของคำที่เห็นในเอกสาร Markdown (ไม่รวม frontmatter, comment และ HTML) ใช้ดูว่าเอกสารเปลี่ยนจริงไหม
+    นับข้อความ, inline code และ code block เพราะการแก้ path หรือคำสั่งในเอกสารเป็นการแก้เอกสารจริง
+    ลำดับเดิมแต่ช่องว่าง การตัดบรรทัด comment หรือตัวที่มองไม่เห็นต่างกันได้ลำดับเดียวกัน"""
     if text.startswith("---\n"):
         end = text.find("\n---", 4)
         text = text[end + 4:] if end != -1 else ""
-    words: set[str] = set()
-    for token in PARSER.parse(text[:MAX_BODY * 10]):
+    words: list[str] = []
+    for token in PARSER.parse(text):
         if token.type in ("fence", "code_block"):
-            words |= set(WORD.findall(token.content))
+            words += WORD.findall(token.content)
         elif token.type == "inline":
             for child in token.children or []:
                 if child.type in ("text", "code_inline"):
-                    words |= set(WORD.findall(child.content))
+                    words += WORD.findall(child.content)
     return words
 
 

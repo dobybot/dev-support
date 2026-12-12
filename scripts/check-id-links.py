@@ -237,6 +237,8 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
     parser.add_argument("--base", help="commit ของ base สำหรับตรวจว่าช่องว่างไม่เพิ่มและ CF ไม่หาย")
     args = parser.parse_args(argv)
+    if args.base is not None and not args.base.strip():
+        parser.error("--base ต้องเป็น commit ไม่ใช่ค่าว่าง")
     body = (os.environ if env is None else env).get("PR_BODY", "")
     report, errors = check(args.root, args.base, body)
     sys.stdout.write(report)
